@@ -99,4 +99,5 @@ class SimpleUserSerializer(serializers.ModelSerializer):
             "organisations",
             "vocabularies",
             "source",
+            "is_staff",
         )

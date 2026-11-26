@@ -115,6 +115,13 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       | never
     >,
+    '/PlacetteSurveyListPage': RouteRecordInfo<
+      '/PlacetteSurveyListPage',
+      '/enquetes-a-placettes',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
     '/FollowUpCreationModificationPage': RouteRecordInfo<
       '/FollowUpCreationModificationPage',
       '/enquetes/:surveyId/creation-suivi',
@@ -296,6 +303,14 @@ declare module 'vue-router/auto-routes' {
     'src/pages/SurveyListPage.vue': {
       routes:
         | '/SurveyListPage'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/PlacetteSurveyListPage.vue': {
+      routes:
+        | '/PlacetteSurveyListPage'
       views:
         | never
       pathParamNames:
