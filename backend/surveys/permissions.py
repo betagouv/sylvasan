@@ -4,6 +4,15 @@ from organisations.models import Membership, MembershipType, Organisation, Pole
 from rest_framework import permissions
 
 
+class IsStaff(permissions.BasePermission):
+    """Réserve l'accès aux utilisateur·ices ayant is_staff=True."""
+
+    message = "Vous n'avez pas l'autorisation pour accéder aux enquêtes placettes"
+
+    def has_permission(self, request, view):
+        return bool(request.user and request.user.is_authenticated and request.user.is_staff)
+
+
 class CanCreateSurvey(permissions.BasePermission):
     message = "Vous n'avez pas l'autorisation pour créer des enquêtes"
 

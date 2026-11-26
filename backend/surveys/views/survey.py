@@ -13,9 +13,14 @@ from rest_framework.pagination import LimitOffsetPagination
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response as DRFResponse
 
-from surveys.models import Survey, SurveyFollowUp
-from surveys.permissions import CanCreateSurvey, CanDeleteSurvey
-from surveys.serializers import FullSurveySerializer, SurveyDisplaySerializer, SurveySerializer
+from surveys.models import PlacetteSurvey, Survey, SurveyFollowUp
+from surveys.permissions import CanCreateSurvey, CanDeleteSurvey, IsStaff
+from surveys.serializers import (
+    FullSurveySerializer,
+    PlacetteSurveySerializer,
+    SurveyDisplaySerializer,
+    SurveySerializer,
+)
 
 
 class SurveyPagination(LimitOffsetPagination):
@@ -152,6 +157,16 @@ class SurveyResponderListAPIView(ListAPIView):
     def get_queryset(self):
         active_follow_ups = Prefetch("follow_ups", queryset=SurveyFollowUp.objects.filter(is_active=True))
         return _responder_survey_queryset(self.request.user).prefetch_related(active_follow_ups)
+
+
+class PlacetteSurveyListAPIView(ListCreateAPIView):
+    """Liste et création d'enquêtes placettes. Réservé au staff."""
+
+    serializer_class = PlacetteSurveySerializer
+    permission_classes: ClassVar[list] = [IsStaff]
+
+    def get_queryset(self):
+        return PlacetteSurvey.objects.all().select_related("organisation", "pole").order_by("id")
 
 
 class SurveyRetrieveUpdateDestroyAPIView(SurveyQuerySetMixin, RetrieveUpdateDestroyAPIView):

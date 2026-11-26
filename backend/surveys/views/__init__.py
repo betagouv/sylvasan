@@ -1,4 +1,9 @@
-from .survey import SurveyListCreateAPIView, SurveyResponderListAPIView, SurveyRetrieveUpdateDestroyAPIView
+from .survey import (
+    PlacetteSurveyListAPIView,
+    SurveyListCreateAPIView,
+    SurveyResponderListAPIView,
+    SurveyRetrieveUpdateDestroyAPIView,
+)
 from .surveyfollowups import SurveyFollowUpListCreateAPIView, SurveyFollowUpRetrieveUpdateDestroyAPIView
 from .vocabularyset import (
     MobileVocabularySetListView,
