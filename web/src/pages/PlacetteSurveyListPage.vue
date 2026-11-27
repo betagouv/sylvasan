@@ -16,7 +16,26 @@
 }
 </route>
 
-<script setup lang="ts"></script>
+<script setup lang="ts">
+import { computed } from "vue"
+import ProgressSpinner from "../components/ProgressSpinner.vue"
+import { useApiFetch } from "../utils/data-fetching"
+import { onMounted } from "vue"
+import type { PlacetteSurvey } from "@shared-types/survey"
+
+const url = "/placette-surveys/"
+
+const { data, execute, isFetching } = useApiFetch(url).get().json()
+
+onMounted(execute)
+
+const headers = ["ID", "Titre", "Organisation", "Pole"]
+const rows = computed(() =>
+  (data.value ?? []).map((survey: PlacetteSurvey) => ({
+    rowData: [survey.id, survey.title, survey.organisation, survey.pole],
+  })),
+)
+</script>
 
 <template>
   <div class="fr-container">
@@ -26,5 +45,23 @@
         { text: 'Mes enquêtes à placettes' },
       ]"
     />
+    <div v-if="isFetching" class="flex justify-center my-20">
+      <ProgressSpinner />
+    </div>
+    <div
+      v-else-if="data && !data.length"
+      class="border rounded border-slate-200 p-10 mb-10"
+    >
+      <p class="text-stone-500 italic mb-0!">Aucune enquête n'a été créée</p>
+    </div>
+    <template v-else-if="data?.length">
+      <DsfrTable :rows="rows" :headers="headers" />
+    </template>
   </div>
 </template>
+
+<style scoped>
+.fr-table :deep(table) {
+  @apply table!;
+}
+</style>

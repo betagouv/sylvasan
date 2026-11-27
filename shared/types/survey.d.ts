@@ -137,6 +137,18 @@ export interface VocabularySet {
   organisationName?: string | null
 }
 
+export interface PlacetteSurvey {
+  id: number
+  title: string
+  organisation: number | null
+  pole: number | null
+  isPublished: boolean
+  isActive: boolean
+  dsfDispositifId: number | null
+  creationDate: string
+  modificationDate: string
+}
+
 export interface MapValue {
   lat: number
   lon: number
