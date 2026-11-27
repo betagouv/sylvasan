@@ -1,5 +1,6 @@
 from .survey import (
     PlacetteSurveyListAPIView,
+    PlacetteSurveyRetrieveUpdateDestroyAPIView,
     SurveyListCreateAPIView,
     SurveyResponderListAPIView,
     SurveyRetrieveUpdateDestroyAPIView,

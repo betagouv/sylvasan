@@ -29,10 +29,30 @@ const { data, execute, isFetching } = useApiFetch(url).get().json()
 
 onMounted(execute)
 
-const headers = ["ID", "Titre", "Organisation", "Pole"]
+const headers = ["ID", "Titre", "Organisation", "Pole", "Date de création", ""]
 const rows = computed(() =>
   (data.value ?? []).map((survey: PlacetteSurvey) => ({
-    rowData: [survey.id, survey.title, survey.organisation, survey.pole],
+    rowData: [
+      survey.id,
+      {
+        component: "router-link",
+        text: survey.title,
+        class: "font-bold",
+        to: { name: "/PlacetteSurveyPage", params: { id: survey.id } },
+      },
+      survey.organisationName,
+      survey.poleName,
+      new Date(survey.creationDate).toLocaleDateString("fr-FR", {
+        day: "numeric",
+        month: "long",
+      }),
+      survey.isPublished === false
+        ? {
+            component: "v-icon",
+            icon: "ri-eye-off-line",
+          }
+        : "",
+    ],
   })),
 )
 </script>

@@ -142,6 +142,8 @@ export interface PlacetteSurvey {
   title: string
   organisation: number | null
   pole: number | null
+  organisationName?: string | null
+  poleName?: string | null
   isPublished: boolean
   isActive: boolean
   dsfDispositifId: number | null

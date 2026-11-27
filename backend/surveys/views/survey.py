@@ -169,6 +169,19 @@ class PlacetteSurveyListAPIView(ListCreateAPIView):
         return PlacetteSurvey.objects.all().select_related("organisation", "pole").order_by("id")
 
 
+class PlacetteSurveyRetrieveUpdateDestroyAPIView(RetrieveUpdateDestroyAPIView):
+    """Lecture, modification et suppression d'une enquête placette. Réservé au staff."""
+
+    serializer_class = PlacetteSurveySerializer
+    permission_classes: ClassVar[list] = [IsStaff]
+
+    def get_queryset(self):
+        return PlacetteSurvey.objects.all().select_related("organisation", "pole")
+
+    def perform_destroy(self, instance):
+        instance.deactivate()
+
+
 class SurveyRetrieveUpdateDestroyAPIView(SurveyQuerySetMixin, RetrieveUpdateDestroyAPIView):
     serializer_class = FullSurveySerializer
 

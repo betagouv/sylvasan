@@ -101,6 +101,13 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       | never
     >,
+    '/PlacetteSurveyPage': RouteRecordInfo<
+      '/PlacetteSurveyPage',
+      '/enquete-a-placettes/:id',
+      { id: ParamValue<true> },
+      { id: ParamValue<false> },
+      | never
+    >,
     '/SurveyPage': RouteRecordInfo<
       '/SurveyPage',
       '/enquete/:id',
@@ -287,6 +294,14 @@ declare module 'vue-router/auto-routes' {
     'src/pages/EmailConfirmationSentPage.vue': {
       routes:
         | '/EmailConfirmationSentPage'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/PlacetteSurveyPage.vue': {
+      routes:
+        | '/PlacetteSurveyPage'
       views:
         | never
       pathParamNames:
