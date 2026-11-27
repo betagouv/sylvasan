@@ -60,7 +60,6 @@ class TestRetrievePlacetteSurveyContenu(APITestCase):
         self.assertEqual(data["organisation"]["id"], org.pk)
         self.assertEqual(data["pole"]["id"], pole.pk)
         self.assertTrue(data["is_published"])
-        self.assertIn("placettes", data)
 
     @authenticate
     def test_enquete_inactive_retourne_404(self):

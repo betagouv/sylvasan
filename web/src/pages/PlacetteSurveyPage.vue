@@ -3,7 +3,11 @@
   "path": "/enquete-a-placettes/:id",
   "meta": {
     "authenticationRequired": true,
-    "title": "Enquête"
+    "title": "Enquête",
+    "defaultQueryParams": {
+      "page": 1,
+      "limit": 10
+    }
   }
 }
 </route>
@@ -12,7 +16,7 @@
 import ProgressSpinner from "../components/ProgressSpinner.vue"
 import { useApiFetch } from "../utils/data-fetching"
 import { useRoute, useRouter } from "vue-router"
-import { ref } from "vue"
+import { ref, computed, watch } from "vue"
 import { useToastStore } from "../stores/toast"
 import ConfirmDeleteModal from "../components/SurveyBuilder/ConfirmDeleteModal.vue"
 
@@ -44,6 +48,67 @@ const onConfirmDelete = async () => {
 const { data: survey, isFetching } = useApiFetch(
   `/placette-surveys/${route.params.id}`,
 ).json()
+
+// Fetch Placettes
+const page = computed(() => parseInt(route.query.page as string))
+const limit = computed(() => parseInt(route.query.limit as string))
+const offset = computed(() => (page.value - 1) * limit.value)
+
+// TODO: maybe refactor, used elsewhere
+
+const totalPages = computed(() =>
+  placettesCount.value ? Math.ceil(placettesCount.value / limit.value) : 0,
+)
+const pages = computed(() =>
+  Array.from({ length: totalPages.value }, (_, i) => ({
+    label: String(i + 1),
+    title: `Page ${i + 1}`,
+    href: `${route.path}?page=${i + 1}`,
+  })),
+)
+
+const placettesUrl = computed(() => {
+  const params = new URLSearchParams()
+  params.set("limit", String(limit.value))
+  params.set("offset", String(offset.value))
+  return `placette-surveys/${route.params.id}/placettes/?${params.toString()}`
+})
+
+const {
+  data: placetteResponse,
+  isFetching: isFetchingPlacettes,
+  execute,
+} = useApiFetch(placettesUrl).json()
+
+const placettes = computed(() => placetteResponse.value?.results)
+const placettesCount = computed(() => placetteResponse.value?.count)
+
+// Placettes table
+
+const rows = computed(() =>
+  (placettes.value ?? []).map((placette) => ({
+    rowData: [
+      placette.code,
+      placette.label,
+      placette.createdBy,
+      `${placette.lat}, ${placette.lon}`,
+    ],
+  })),
+)
+
+const headers = [
+  { text: "Code" },
+  { text: "Label" },
+  { text: "Créee par" },
+  { text: "Emplacement" },
+]
+
+// Mise à jour de l'URL
+const updateQuery = (newQuery: Record<string, string | number>) =>
+  router.push({ query: { ...route.query, ...newQuery } })
+const updatePage = (newPage: number) => updateQuery({ page: newPage + 1 })
+
+watch([page, limit], () => execute())
 </script>
 
 <template>
@@ -115,16 +180,32 @@ const { data: survey, isFetching } = useApiFetch(
           <v-icon icon="ri-file-list-line"></v-icon> Voir les réponses
         </router-link>
       </div> -->
-
       <div class="mt-8">
         <h2 class="fr-h5">Placettes</h2>
-        <p v-if="!survey.placettes?.length">
+        <p>Les placettes liées à cette enquête</p>
+        <div v-if="isFetchingPlacettes" class="flex justify-center my-20">
+          <ProgressSpinner />
+        </div>
+        <p v-else-if="!placettesCount">
           <v-icon name="ri-information-line" scale="1.2" />
           Aucune placette n'est assignée à cette enquête
         </p>
-        <p v-else>
-          {{ survey.placettes?.length }} placettes assignées à cette enquête
-        </p>
+        <template v-else>
+          <DsfrTable :rows="rows" :headers="headers" />
+          <div class="flex" v-if="totalPages > 1">
+            <DsfrPagination
+              :pages="pages"
+              :current-page="page - 1"
+              @update:currentPage="updatePage"
+            />
+            <div class="grow"></div>
+            <div>
+              <p v-if="placettesCount" class="fr-text--sm text-stone-500">
+                {{ placettesCount }} placettes liées à cette enquête
+              </p>
+            </div>
+          </div>
+        </template>
       </div>
 
       <DsfrAccordionsGroup v-model="activeAccordion" class="mt-10">
@@ -181,3 +262,9 @@ const { data: survey, isFetching } = useApiFetch(
     </ConfirmDeleteModal>
   </div>
 </template>
+
+<style scoped>
+.fr-table :deep(table) {
+  @apply table!;
+}
+</style>
