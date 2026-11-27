@@ -47,9 +47,9 @@ class PlacetteLevelAdmin(admin.ModelAdmin):
 
 @admin.register(PlacetteSurvey)
 class PlacetteSurveyAdmin(admin.ModelAdmin):
-    list_display = ("name", "organisation", "pole", "is_published", "activity_icon")
+    list_display = ("title", "organisation", "pole", "is_published", "activity_icon")
     list_filter = ("is_published", "is_active", "organisation")
-    search_fields = ("name",)
+    search_fields = ("title",)
     inlines: ClassVar = [PlacetteLevelInline]
 
 

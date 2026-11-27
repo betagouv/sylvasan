@@ -35,7 +35,7 @@ class PlacetteSurvey(TimeStampable, Deactivable):
 
     objects = DeactivableQuerySet.as_manager()
 
-    name = models.CharField("nom")
+    title = models.CharField("titre")
     organisation = models.ForeignKey(
         Organisation,
         related_name="placette_surveys",
@@ -79,4 +79,4 @@ class PlacetteSurvey(TimeStampable, Deactivable):
         return {"version": "1.0", "fields": all_fields}
 
     def __str__(self):
-        return self.name
+        return self.title

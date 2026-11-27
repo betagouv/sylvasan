@@ -47,14 +47,14 @@ class TestListPlacetteSurveyContenu(APITestCase):
     def test_payload_contient_champs_attendus(self):
         _make_staff()
         org = OrganisationFactory()
-        survey = PlacetteSurveyFactory(organisation=org, name="RPP test", is_published=True)
+        survey = PlacetteSurveyFactory(organisation=org, title="RPP test", is_published=True)
         response = self.client.get(URL)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         item = response.data[0]
-        for field in ("id", "name", "organisation", "pole", "is_published", "is_active", "creation_date"):
+        for field in ("id", "title", "organisation", "pole", "is_published", "is_active", "creation_date"):
             self.assertIn(field, item)
         self.assertEqual(item["id"], survey.id)
-        self.assertEqual(item["name"], "RPP test")
+        self.assertEqual(item["title"], "RPP test")
         self.assertEqual(item["organisation"], org.id)
         self.assertTrue(item["is_published"])
 

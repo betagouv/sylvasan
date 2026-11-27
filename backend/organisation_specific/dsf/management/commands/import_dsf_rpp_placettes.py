@@ -100,7 +100,7 @@ class Command(BaseCommand):
         if survey_id is not None:
             try:
                 survey = PlacetteSurvey.objects.get(pk=survey_id)
-                self.stdout.write(f"Enquête : « {survey.name} » (id={survey.pk})")
+                self.stdout.write(f"Enquête : « {survey.title} » (id={survey.pk})")
             except PlacetteSurvey.DoesNotExist:
                 self.stderr.write(self.style.ERROR(f"PlacetteSurvey id={survey_id} introuvable."))
                 return

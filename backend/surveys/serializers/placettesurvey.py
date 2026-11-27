@@ -8,7 +8,7 @@ class PlacetteSurveySerializer(serializers.ModelSerializer):
         model = PlacetteSurvey
         fields = (
             "id",
-            "name",
+            "title",
             "organisation",
             "pole",
             "is_published",
