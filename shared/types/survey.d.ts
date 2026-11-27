@@ -1,4 +1,4 @@
-import type { Organisation, Pole } from "./api"
+import type { Organisation, Pole, UserDisplay } from "./api"
 
 export type FieldType = "string" | "number" | "boolean" | "array" | "object"
 
@@ -149,6 +149,16 @@ export interface PlacetteSurvey {
   dsfDispositifId: number | null
   creationDate: string
   modificationDate: string
+}
+
+export interface Placette {
+  id: number
+  label: string
+  code: string
+  lat: number
+  lon: number
+  createdBy: UserDisplay | null
+  accessors: UserDisplay[]
 }
 
 export interface MapValue {

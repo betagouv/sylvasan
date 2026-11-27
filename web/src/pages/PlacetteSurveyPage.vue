@@ -19,6 +19,8 @@ import { useRoute, useRouter } from "vue-router"
 import { ref, computed, watch } from "vue"
 import { useToastStore } from "../stores/toast"
 import ConfirmDeleteModal from "../components/SurveyBuilder/ConfirmDeleteModal.vue"
+import type { Placette } from "../../../shared/types/survey"
+import { usePagination } from "../composables/usePagination"
 
 const route = useRoute()
 const router = useRouter()
@@ -54,19 +56,6 @@ const page = computed(() => parseInt(route.query.page as string))
 const limit = computed(() => parseInt(route.query.limit as string))
 const offset = computed(() => (page.value - 1) * limit.value)
 
-// TODO: maybe refactor, used elsewhere
-
-const totalPages = computed(() =>
-  placettesCount.value ? Math.ceil(placettesCount.value / limit.value) : 0,
-)
-const pages = computed(() =>
-  Array.from({ length: totalPages.value }, (_, i) => ({
-    label: String(i + 1),
-    title: `Page ${i + 1}`,
-    href: `${route.path}?page=${i + 1}`,
-  })),
-)
-
 const placettesUrl = computed(() => {
   const params = new URLSearchParams()
   params.set("limit", String(limit.value))
@@ -83,10 +72,12 @@ const {
 const placettes = computed(() => placetteResponse.value?.results)
 const placettesCount = computed(() => placetteResponse.value?.count)
 
+const { totalPages, pages } = usePagination(placettesCount, limit)
+
 // Placettes table
 
 const rows = computed(() =>
-  (placettes.value ?? []).map((placette) => ({
+  (placettes.value ?? []).map((placette: Placette) => ({
     rowData: [
       placette.code,
       placette.label,
