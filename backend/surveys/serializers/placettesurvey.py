@@ -1,6 +1,8 @@
+from organisations.serializers import OrganisationSerializer, PoleSerializer
 from rest_framework import serializers
 
 from surveys.models import PlacetteSurvey
+from surveys.serializers.placette import SimplePlacetteSerializer
 
 
 class PlacetteSurveySerializer(serializers.ModelSerializer):
@@ -22,3 +24,23 @@ class PlacetteSurveySerializer(serializers.ModelSerializer):
             "creation_date",
             "modification_date",
         )
+
+
+class FullPlacetteSurveySerializer(serializers.ModelSerializer):
+    organisation = OrganisationSerializer()
+    pole = PoleSerializer(allow_null=True)
+    placettes = SimplePlacetteSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = PlacetteSurvey
+        fields = (
+            "id",
+            "organisation",
+            "pole",
+            "title",
+            "is_published",
+            "json_schema",
+            "placette_schema",
+            "placettes",
+        )
+        read_only_fields = ("id",)

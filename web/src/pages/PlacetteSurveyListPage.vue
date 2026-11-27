@@ -72,7 +72,9 @@ const rows = computed(() =>
       v-else-if="data && !data.length"
       class="border rounded border-slate-200 p-10 mb-10"
     >
-      <p class="text-stone-500 italic mb-0!">Aucune enquête n'a été créée</p>
+      <p class="text-stone-500 italic mb-0!">
+        Aucune enquête à placettes n'a été créée
+      </p>
     </div>
     <template v-else-if="data?.length">
       <DsfrTable :rows="rows" :headers="headers" />

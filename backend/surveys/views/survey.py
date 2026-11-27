@@ -16,6 +16,7 @@ from rest_framework.response import Response as DRFResponse
 from surveys.models import PlacetteSurvey, Survey, SurveyFollowUp
 from surveys.permissions import CanCreateSurvey, CanDeleteSurvey, IsStaff
 from surveys.serializers import (
+    FullPlacetteSurveySerializer,
     FullSurveySerializer,
     PlacetteSurveySerializer,
     SurveyDisplaySerializer,
@@ -166,17 +167,17 @@ class PlacetteSurveyListAPIView(ListCreateAPIView):
     permission_classes: ClassVar[list] = [IsStaff]
 
     def get_queryset(self):
-        return PlacetteSurvey.objects.all().select_related("organisation", "pole").order_by("id")
+        return PlacetteSurvey.objects.active().select_related("organisation", "pole").order_by("id")
 
 
 class PlacetteSurveyRetrieveUpdateDestroyAPIView(RetrieveUpdateDestroyAPIView):
     """Lecture, modification et suppression d'une enquête placette. Réservé au staff."""
 
-    serializer_class = PlacetteSurveySerializer
+    serializer_class = FullPlacetteSurveySerializer
     permission_classes: ClassVar[list] = [IsStaff]
 
     def get_queryset(self):
-        return PlacetteSurvey.objects.all().select_related("organisation", "pole")
+        return PlacetteSurvey.objects.active().select_related("organisation", "pole")
 
     def perform_destroy(self, instance):
         instance.deactivate()

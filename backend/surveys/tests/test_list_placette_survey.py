@@ -59,14 +59,14 @@ class TestListPlacetteSurveyContenu(APITestCase):
         self.assertTrue(item["is_published"])
 
     @authenticate
-    def test_inclut_les_enquetes_inactives(self):
-        """Le staff voit toutes les enquêtes, y compris celles soft-deletées."""
+    def test_exclut_les_enquetes_inactives(self):
+        """Seules les enquêtes actives sont retournées."""
         _make_staff()
         PlacetteSurveyFactory(is_active=True)
         PlacetteSurveyFactory(is_active=False)
         response = self.client.get(URL)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 2)
+        self.assertEqual(len(response.data), 1)
 
     @authenticate
     def test_liste_vide_sans_enquetes(self):

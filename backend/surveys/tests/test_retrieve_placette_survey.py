@@ -57,18 +57,17 @@ class TestRetrievePlacetteSurveyContenu(APITestCase):
         data = response.data
         self.assertEqual(data["id"], survey.pk)
         self.assertEqual(data["title"], "Enquête RPP")
-        self.assertEqual(data["organisation"], org.pk)
-        self.assertEqual(data["pole"], pole.pk)
+        self.assertEqual(data["organisation"]["id"], org.pk)
+        self.assertEqual(data["pole"]["id"], pole.pk)
         self.assertTrue(data["is_published"])
-        self.assertTrue(data["is_active"])
+        self.assertIn("placettes", data)
 
     @authenticate
-    def test_enquete_inactive_accessible_au_staff(self):
+    def test_enquete_inactive_retourne_404(self):
         _make_staff()
         survey = PlacetteSurveyFactory(is_active=False)
         response = self.client.get(_url(survey.pk))
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertFalse(response.data["is_active"])
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
 
 
 class TestUpdatePlacetteSurvey(APITestCase):
