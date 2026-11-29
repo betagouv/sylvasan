@@ -216,7 +216,7 @@ const {
   data: placetteResponse,
   isFetching: isFetchingPlacettes,
   execute: executePlacettes,
-} = useApiFetch(placettesUrl).json()
+} = useApiFetch(() => placettesUrl.value ?? "").json()
 
 const placettes = computed(() => placetteResponse.value?.results)
 const placettesCount = computed(() => placetteResponse.value?.count)
