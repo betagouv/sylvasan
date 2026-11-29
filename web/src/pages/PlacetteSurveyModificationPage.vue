@@ -99,7 +99,10 @@ const {
 
 const title = ref("")
 
-type FormErrors = { formErrors: string[]; fieldErrors: Record<string, string[]> }
+type FormErrors = {
+  formErrors: string[]
+  fieldErrors: Record<string, string[]>
+}
 const emptyErrors = (): FormErrors => ({ formErrors: [], fieldErrors: {} })
 
 // Erreurs séparées par schéma pour que les erreurs d'un onglet restent visibles
@@ -334,12 +337,12 @@ watch(placettePage, () => executePlacettes())
       </div>
 
       <div class="sm:grid sm:grid-cols-12">
-        <div class="hidden sm:block col-span-3">
+        <div class="hidden sm:block col-span-2">
           <div class="sticky top-2">
             <PlacetteSurveySidebar :activeSection="activeSection" />
           </div>
         </div>
-        <div class="col-span-12 sm:col-span-9 bg-grey-975!">
+        <div class="col-span-12 sm:col-span-10 bg-grey-975!">
           <!-- Champs à remplir (json_schema) -->
           <div v-if="activeSection === 'json_schema'" class="my-2 px-2">
             <DsfrAlert
