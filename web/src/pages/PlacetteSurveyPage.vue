@@ -16,10 +16,11 @@
 import ProgressSpinner from "../components/ProgressSpinner.vue"
 import { useApiFetch } from "../utils/data-fetching"
 import { useRoute, useRouter } from "vue-router"
-import { ref, computed, watch } from "vue"
+import { ref, computed, watch, h } from "vue"
 import { useToastStore } from "../stores/toast"
 import ConfirmDeleteModal from "../components/SurveyBuilder/ConfirmDeleteModal.vue"
 import type { Placette } from "../../../shared/types/survey"
+import LatLonDisplay from "../components/LatLonDisplay.vue"
 import { usePagination } from "../composables/usePagination"
 
 const route = useRoute()
@@ -82,7 +83,11 @@ const rows = computed(() =>
       placette.code,
       placette.label,
       placette.createdBy,
-      `${placette.lat}, ${placette.lon}`,
+      {
+        component: LatLonDisplay,
+        lat: placette.lat,
+        lon: placette.lon,
+      },
     ],
   })),
 )
@@ -126,7 +131,7 @@ watch([page, limit], () => execute())
           :disabled="isDeleting"
           @click="
             router.push({
-              name: 'SurveyModification',
+              name: '/PlacetteSurveyModificationPage',
               params: { surveyId: survey.id },
             })
           "
@@ -172,8 +177,11 @@ watch([page, limit], () => execute())
         </router-link>
       </div> -->
       <div class="mt-8">
-        <h2 class="fr-h5">Placettes</h2>
-        <p>Les placettes liées à cette enquête</p>
+        <h2 class="fr-h5">
+          <v-icon name="ri-road-map-line" scale="1.2" />
+          Placettes
+        </h2>
+
         <div v-if="isFetchingPlacettes" class="flex justify-center my-20">
           <ProgressSpinner />
         </div>

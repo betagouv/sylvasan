@@ -12,6 +12,7 @@ import { routes, handleHotUpdate } from "vue-router/auto-routes"
 import NotFoundPage from "../pages/NotFoundPage.vue"
 import SurveyCreationModificationPage from "../pages/SurveyCreationModificationPage.vue"
 import FollowUpCreationModificationPage from "../pages/FollowUpCreationModificationPage.vue"
+import PlacetteSurveyModificationPage from "../pages/PlacetteSurveyModificationPage.vue"
 
 const previousRoute = ref<RouteLocationNormalizedGeneric | null>(null)
 type SylvaSanRouter = Router & {
@@ -46,7 +47,11 @@ const router: SylvaSanRouter = createRouter({
   history: createWebHistory("/"),
   routes: extendedRoutes,
   scrollBehavior(to, from, savedPosition) {
-    if (to.hash) return { el: to.hash }
+    if (to.hash) {
+      const el = document.querySelector(to.hash)
+      if (el) return { el: to.hash }
+      return false
+    }
 
     // Ne pas scroller en haut si c'est simplement un changement de queryparam
     if (from.name === to.name && from.fullPath !== to.fullPath) return
@@ -60,7 +65,7 @@ router.getPreviousRoute = () => previousRoute
 
 const chooseAuthorisedRoute = async (
   to: RouteLocationNormalizedGeneric,
-  store: StoreGeneric
+  store: StoreGeneric,
 ) => {
   // Vérifie si les données initiales sont chargées, sinon le fait avant toute chose
   if (!store.initialDataLoaded) {
@@ -115,7 +120,7 @@ const ensureDefaultQueryParams = (route: RouteLocationNormalizedLoaded) => {
 
   if (route.meta.defaultQueryParams) {
     for (const [queryParam, value] of Object.entries(
-      route.meta.defaultQueryParams
+      route.meta.defaultQueryParams,
     )) {
       if (!(queryParam in newQuery)) {
         newQuery[queryParam] = value

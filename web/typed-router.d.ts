@@ -143,6 +143,13 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       | never
     >,
+    '/PlacetteSurveyModificationPage': RouteRecordInfo<
+      '/PlacetteSurveyModificationPage',
+      '/modification-enquete-a-placettes/:surveyId',
+      { surveyId: ParamValue<true> },
+      { surveyId: ParamValue<false> },
+      | never
+    >,
     '/AccountPage': RouteRecordInfo<
       '/AccountPage',
       '/mon-compte',
@@ -342,6 +349,14 @@ declare module 'vue-router/auto-routes' {
     'src/pages/LegalNoticesPage.vue': {
       routes:
         | '/LegalNoticesPage'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/PlacetteSurveyModificationPage.vue': {
+      routes:
+        | '/PlacetteSurveyModificationPage'
       views:
         | never
       pathParamNames:
