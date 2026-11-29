@@ -227,7 +227,7 @@ watch([page, limit], () => execute())
           <div>
             <pre>
 <code>
-  {{ survey.placette_schema }}
+  {{ survey.placetteSchema }}
 </code>
             </pre>
           </div>

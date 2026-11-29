@@ -99,17 +99,22 @@ const {
 
 const title = ref("")
 
-const formErrors = ref<{
-  formErrors: string[]
-  fieldErrors: Record<string, string[]>
-}>({
-  formErrors: [],
-  fieldErrors: {},
-})
+type FormErrors = { formErrors: string[]; fieldErrors: Record<string, string[]> }
+const emptyErrors = (): FormErrors => ({ formErrors: [], fieldErrors: {} })
 
-function clearFieldError(field: string) {
-  if (formErrors.value.fieldErrors[field])
-    delete formErrors.value.fieldErrors[field]
+// Erreurs séparées par schéma pour que les erreurs d'un onglet restent visibles
+// même quand l'utilisateur navigue vers un autre onglet.
+const schemaErrors = ref<FormErrors>(emptyErrors())
+const placetteSchemaErrors = ref<FormErrors>(emptyErrors())
+
+// Les champs partagés (titre, organisation, pôle) sont portés par schemaErrors.
+function clearSchemaFieldError(field: string) {
+  if (schemaErrors.value.fieldErrors[field])
+    delete schemaErrors.value.fieldErrors[field]
+}
+function clearPlacetteSchemaFieldError(field: string) {
+  if (placetteSchemaErrors.value.fieldErrors[field])
+    delete placetteSchemaErrors.value.fieldErrors[field]
 }
 
 function emptySchema(): SurveySchema {
@@ -136,26 +141,46 @@ const payload = computed(() => ({
 }))
 
 const createOrUpdateSurvey = async () => {
-  const activeSchema =
-    activeSection.value === "placette_schema" ? placetteSchema : schema
-  const hasPageWithoutTitle = activeSchema.value.pages?.some(
-    (p) => !p.title || p.title.trim() === "",
-  )
-  if (hasPageWithoutTitle) {
+  // Vérification des titres de page manquants dans les deux schémas
+  const eitherSchemaHasUntitledPage =
+    schema.value.pages?.some((p) => !p.title || p.title.trim() === "") ||
+    placetteSchema.value.pages?.some((p) => !p.title || p.title.trim() === "")
+  if (eitherSchemaHasUntitledPage) {
     pageTitleModalOpened.value = true
     return
   }
+
+  let hasErrors = false
+
   try {
     scopeValidator.parse({
       title: title.value,
-      fields: activeSchema.value.fields,
+      fields: schema.value.fields,
       organisation: organisation.value,
       pole: pole.value,
     })
+    schemaErrors.value = emptyErrors()
   } catch (error) {
-    if (error instanceof z.ZodError) formErrors.value = z.flattenError(error)
-    return
+    if (error instanceof z.ZodError) schemaErrors.value = z.flattenError(error)
+    hasErrors = true
   }
+
+  try {
+    scopeValidator.parse({
+      title: title.value,
+      fields: placetteSchema.value.fields,
+      organisation: organisation.value,
+      pole: pole.value,
+    })
+    placetteSchemaErrors.value = emptyErrors()
+  } catch (error) {
+    if (error instanceof z.ZodError)
+      placetteSchemaErrors.value = z.flattenError(error)
+    hasErrors = true
+  }
+
+  if (hasErrors) return
+
   const saveFunction = existingSurveyId.value
     ? useApiFetch(`/placette-surveys/${existingSurveyId.value}`).put
     : useApiFetch("/placette-surveys/").post
@@ -276,14 +301,14 @@ watch(placettePage, () => executePlacettes())
         />
       </div>
       <div class="flex gap-8">
-        <DsfrInputGroup :error-message="formErrors?.fieldErrors?.title?.[0]">
+        <DsfrInputGroup :error-message="schemaErrors?.fieldErrors?.title?.[0]">
           <DsfrInput
             class="max-w-sm"
             label="Titre de l'enquête"
             :required="true"
             label-visible
             v-model="title"
-            @update:modelValue="clearFieldError('title')"
+            @update:modelValue="clearSchemaFieldError('title')"
           />
         </DsfrInputGroup>
         <DsfrSelect
@@ -293,8 +318,8 @@ watch(placettePage, () => executePlacettes())
           label="Organisation"
           :options="orgOptions"
           :required="true"
-          :error-message="formErrors?.fieldErrors?.organisation?.[0]"
-          @update:modelValue="clearFieldError('organisation')"
+          :error-message="schemaErrors?.fieldErrors?.organisation?.[0]"
+          @update:modelValue="clearSchemaFieldError('organisation')"
         />
         <DsfrSelect
           v-if="showPoleSelect"
@@ -303,8 +328,8 @@ watch(placettePage, () => executePlacettes())
           label="Pôle"
           :options="poleOptions"
           :required="!hasOrgLevelAdmin"
-          :error-message="formErrors?.fieldErrors?.pole?.[0]"
-          @update:modelValue="clearFieldError('pole')"
+          :error-message="schemaErrors?.fieldErrors?.pole?.[0]"
+          @update:modelValue="clearSchemaFieldError('pole')"
         />
       </div>
 
@@ -317,19 +342,26 @@ watch(placettePage, () => executePlacettes())
         <div class="col-span-12 sm:col-span-9 bg-grey-975!">
           <!-- Champs à remplir (json_schema) -->
           <div v-if="activeSection === 'json_schema'" class="my-2 px-2">
+            <DsfrAlert
+              v-if="placetteSchemaErrors.fieldErrors.fields?.length"
+              type="error"
+              :small="true"
+              description="Des erreurs existent dans l'onglet « Champs persistents »."
+              class="mb-4"
+            />
             <p>
               <v-icon name="ri-survey-line" scale="1.2" /> Ces champs seront
               remplis par les CO à chaque observation.
             </p>
             <SurveyBuilder
               v-model="schema"
-              @update:modelValue="clearFieldError('fields')"
+              @update:modelValue="clearSchemaFieldError('fields')"
             />
             <p
-              v-if="formErrors?.fieldErrors?.fields?.[0]"
+              v-if="schemaErrors?.fieldErrors?.fields?.[0]"
               class="fr-error-text"
             >
-              {{ formErrors.fieldErrors.fields[0] }}
+              {{ schemaErrors.fieldErrors.fields[0] }}
             </p>
           </div>
 
@@ -338,19 +370,26 @@ watch(placettePage, () => executePlacettes())
             v-else-if="activeSection === 'placette_schema'"
             class="my-2 px-2"
           >
+            <DsfrAlert
+              v-if="schemaErrors.fieldErrors.fields?.length"
+              type="error"
+              :small="true"
+              description="Des erreurs existent dans l'onglet « Champs à remplir »."
+              class="mb-4"
+            />
             <p>
               <v-icon name="ri-book-marked-line" scale="1.2" /> Ces champs sont
               demandés à la création d'une placette et persistés par la suite.
             </p>
             <SurveyBuilder
               v-model="placetteSchema"
-              @update:modelValue="clearFieldError('fields')"
+              @update:modelValue="clearPlacetteSchemaFieldError('fields')"
             />
             <p
-              v-if="formErrors?.fieldErrors?.fields?.[0]"
+              v-if="placetteSchemaErrors?.fieldErrors?.fields?.[0]"
               class="fr-error-text"
             >
-              {{ formErrors.fieldErrors.fields[0] }}
+              {{ placetteSchemaErrors.fieldErrors.fields[0] }}
             </p>
           </div>
 
@@ -370,6 +409,9 @@ watch(placettePage, () => executePlacettes())
                 Aucune placette n'est assignée à cette enquête.
               </p>
               <template v-else>
+                <p class="fr-text--sm text-stone-500">
+                  {{ placettesCount }} placettes liées à cette enquête
+                </p>
                 <DsfrTable :rows="placetteRows" :headers="placetteHeaders" />
                 <div class="flex" v-if="placetteTotalPages > 1">
                   <DsfrPagination
@@ -377,10 +419,6 @@ watch(placettePage, () => executePlacettes())
                     :current-page="placettePage - 1"
                     @update:currentPage="updatePlacettePage"
                   />
-                  <div class="grow"></div>
-                  <p class="fr-text--sm text-stone-500">
-                    {{ placettesCount }} placettes liées à cette enquête
-                  </p>
                 </div>
               </template>
             </template>
@@ -388,7 +426,7 @@ watch(placettePage, () => executePlacettes())
         </div>
       </div>
 
-      <div v-if="activeSection !== 'placettes'" class="flex justify-end my-6">
+      <div class="flex justify-end my-6">
         <DsfrButton
           label="Sauvegarder"
           icon="ri-cloud-line"
