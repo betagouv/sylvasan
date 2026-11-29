@@ -9,8 +9,8 @@ from surveys.models import PlacetteSurvey
 
 
 class PlacetteSurveySerializer(serializers.ModelSerializer):
-    organisation_name = serializers.CharField(source="organisation.name", allow_null=True, read_only=True)
-    pole_name = serializers.CharField(source="pole.name", allow_null=True, read_only=True)
+    organisation_name = serializers.CharField(source="organisation.name", read_only=True, default=None)
+    pole_name = serializers.CharField(source="pole.name", read_only=True, default=None)
 
     class Meta:
         model = PlacetteSurvey
@@ -36,8 +36,8 @@ class PlacetteSurveySerializer(serializers.ModelSerializer):
 
 
 class FullPlacetteSurveySerializer(serializers.ModelSerializer):
-    organisation = OrganisationSerializer()
-    pole = PoleSerializer(allow_null=True)
+    organisation = OrganisationSerializer(read_only=True)
+    pole = PoleSerializer(allow_null=True, read_only=True)
 
     class Meta:
         model = PlacetteSurvey
@@ -49,5 +49,17 @@ class FullPlacetteSurveySerializer(serializers.ModelSerializer):
             "is_published",
             "json_schema",
             "placette_schema",
+            "dsf_dispositif_id",
+            "creation_date",
+            "modification_date",
         )
-        read_only_fields = ("id",)
+        read_only_fields = (
+            "id",
+            "title",
+            "is_published",
+            "json_schema",
+            "placette_schema",
+            "dsf_dispositif_id",
+            "creation_date",
+            "modification_date",
+        )
