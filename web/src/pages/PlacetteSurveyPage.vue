@@ -16,7 +16,7 @@
 import ProgressSpinner from "../components/ProgressSpinner.vue"
 import { useApiFetch } from "../utils/data-fetching"
 import { useRoute, useRouter } from "vue-router"
-import { ref, computed, watch, h } from "vue"
+import { ref, computed, watch } from "vue"
 import { useToastStore } from "../stores/toast"
 import ConfirmDeleteModal from "../components/SurveyBuilder/ConfirmDeleteModal.vue"
 import type { Placette } from "../../../shared/types/survey"

@@ -12,7 +12,6 @@ import { routes, handleHotUpdate } from "vue-router/auto-routes"
 import NotFoundPage from "../pages/NotFoundPage.vue"
 import SurveyCreationModificationPage from "../pages/SurveyCreationModificationPage.vue"
 import FollowUpCreationModificationPage from "../pages/FollowUpCreationModificationPage.vue"
-import PlacetteSurveyModificationPage from "../pages/PlacetteSurveyModificationPage.vue"
 
 const previousRoute = ref<RouteLocationNormalizedGeneric | null>(null)
 type SylvaSanRouter = Router & {
