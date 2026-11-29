@@ -30,6 +30,8 @@ class Placette(TimeStampable, Deactivable):
     code = models.CharField("code placette", max_length=50, null=True, blank=True)
     dsf_actif = models.BooleanField("actif DSF", null=True, blank=True)
     dsf_type = models.CharField("type DSF", max_length=20, null=True, blank=True)
+    # Code CO DSF issu de l'import : permet de rattacher la placette à un utilisateur dès sa première connexion.
+    dsf_co_code = models.CharField("code CO DSF", max_length=50, null=True, blank=True, db_index=True)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         verbose_name="créateur",

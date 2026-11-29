@@ -159,6 +159,7 @@ class Command(BaseCommand):
                 "is_active": bool(r["actif"]),
                 "characteristics": characteristics,
                 "pole": pole,
+                "dsf_co_code": r["code_co"] or None,
                 # created_by exclus des defaults : on ne l'écrase pas lors des ré-imports.
             }
             if survey is not None:

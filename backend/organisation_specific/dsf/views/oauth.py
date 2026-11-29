@@ -254,6 +254,8 @@ def _upsert_user_from_claims(claims: dict) -> tuple:
     except Organisation.DoesNotExist:
         logger.warning("Organisation DSF not found, skipping membership assignment for user_id=%s", user.id)
 
+    _assign_pending_placettes(user, external_id)
+
     return user, echelon
 
 
@@ -363,3 +365,24 @@ def _assign_membership(user: User, organisation: Organisation, echelon: str, cod
 
     if deleted_total:
         logger.info("Removed %s stale membership(s) for user_id=%s username=%s", deleted_total, user.id, user.username)
+
+
+def _assign_pending_placettes(user: User, external_id: str) -> None:
+    # Import local pour éviter une dépendance circulaire au niveau module (oauth → surveys).
+    from surveys.models import Placette
+
+    pending = list(Placette.objects.filter(dsf_co_code=external_id, created_by__isnull=True))
+    if not pending:
+        return
+
+    ids = [p.pk for p in pending]
+    Placette.objects.filter(pk__in=ids).update(created_by=user)
+    for placette in pending:
+        placette.accessors.add(user)
+
+    logger.info(
+        "Placettes en attente rattachées à l'utilisateur DSF — user_id=%s username=%s count=%d",
+        user.id,
+        user.username,
+        len(pending),
+    )
