@@ -35,6 +35,7 @@ type LoggedUser = {
   organisations: OrganisationWithPoles[]
   vocabularies: VocabularySet[]
   source: string
+  isStaff?: boolean
 }
 
 type SurveyDisplay = {

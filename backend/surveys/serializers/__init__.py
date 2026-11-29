@@ -1,3 +1,5 @@
+from .placette import SimplePlacetteSerializer
+from .placettesurvey import FullPlacetteSurveySerializer, PlacetteSurveySerializer
 from .survey import FullSurveySerializer, SurveyDisplaySerializer, SurveySerializer
 from .surveyfollowup import SurveyFollowUpSerializer, SurveyFollowUpWriteSerializer
 from .vocabularyset import VocabularyEntrySerializer, VocabularySetDisplaySerializer, VocabularySetSerializer

@@ -5,6 +5,17 @@ from rest_framework.urlpatterns import format_suffix_patterns
 from surveys import views
 
 urlpatterns = [
+    path("api/placette-surveys/", views.PlacetteSurveyListAPIView.as_view(), name="placette_survey_list_create"),
+    path(
+        "api/placette-surveys/<int:pk>",
+        views.PlacetteSurveyRetrieveUpdateDestroyAPIView.as_view(),
+        name="placette_survey_retrieve_update_destroy",
+    ),
+    path(
+        "api/placette-surveys/<int:pk>/placettes/",
+        views.PlacetteListCreateAPIView.as_view(),
+        name="placette_list_create",
+    ),
     path("api/surveys/", views.SurveyListCreateAPIView.as_view(), name="survey_list_create"),
     path(
         "api/surveys/<int:pk>",

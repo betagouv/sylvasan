@@ -15,8 +15,18 @@ import { storeToRefs } from "pinia"
 const { loggedUser } = storeToRefs(useRootStore())
 
 const userIsAdmin = computed(() =>
-  loggedUser.value?.memberships.find((x) => x.membershipType === "admin")
+  loggedUser.value?.memberships.find((x) => x.membershipType === "admin"),
 )
+
+const userIsStaff = computed(() => loggedUser.value?.isStaff)
+
+const staffActions = [
+  {
+    title: "Mes enquêtes à placettes",
+    description: "Protocoles utilisant des placettes",
+    link: { name: "/PlacetteSurveyListPage" },
+  },
+]
 
 const adminActions = [
   {
@@ -65,6 +75,17 @@ const userActions = [
       <DsfrCard
         v-for="(action, index) in adminActions"
         v-if="userIsAdmin"
+        :key="`${action.title}-${index}`"
+        :title="action.title"
+        :description="action.description"
+        :link="action.link"
+      />
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-8!">
+      <DsfrCard
+        v-for="(action, index) in staffActions"
+        v-if="userIsStaff"
         :key="`${action.title}-${index}`"
         :title="action.title"
         :description="action.description"

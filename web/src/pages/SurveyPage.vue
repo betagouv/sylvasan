@@ -44,10 +44,9 @@ const togglePublishedPayload = ref<{ isPublished: boolean } | undefined>()
 const {
   execute: executeTogglePublished,
   statusCode: togglePublishedStatusCode,
-} = useApiFetch(
-  () => `/surveys/${survey.value?.id}`,
-  { immediate: false },
-).patch(togglePublishedPayload)
+} = useApiFetch(() => `/surveys/${survey.value?.id}`, {
+  immediate: false,
+}).patch(togglePublishedPayload)
 
 const followUpToDelete = ref<{ id: number; title: string } | null>(null)
 const confirmDeleteFollowUpOpened = ref(false)

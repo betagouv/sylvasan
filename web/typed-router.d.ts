@@ -101,6 +101,13 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       | never
     >,
+    '/PlacetteSurveyPage': RouteRecordInfo<
+      '/PlacetteSurveyPage',
+      '/enquete-a-placettes/:id',
+      { id: ParamValue<true> },
+      { id: ParamValue<false> },
+      | never
+    >,
     '/SurveyPage': RouteRecordInfo<
       '/SurveyPage',
       '/enquete/:id',
@@ -111,6 +118,13 @@ declare module 'vue-router/auto-routes' {
     '/SurveyListPage': RouteRecordInfo<
       '/SurveyListPage',
       '/enquetes',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
+    '/PlacetteSurveyListPage': RouteRecordInfo<
+      '/PlacetteSurveyListPage',
+      '/enquetes-a-placettes',
       Record<never, never>,
       Record<never, never>,
       | never
@@ -127,6 +141,13 @@ declare module 'vue-router/auto-routes' {
       '/mentions-legales',
       Record<never, never>,
       Record<never, never>,
+      | never
+    >,
+    '/PlacetteSurveyModificationPage': RouteRecordInfo<
+      '/PlacetteSurveyModificationPage',
+      '/modification-enquete-a-placettes/:surveyId',
+      { surveyId: ParamValue<true> },
+      { surveyId: ParamValue<false> },
       | never
     >,
     '/AccountPage': RouteRecordInfo<
@@ -285,6 +306,14 @@ declare module 'vue-router/auto-routes' {
       pathParamNames:
         | never
     }
+    'src/pages/PlacetteSurveyPage.vue': {
+      routes:
+        | '/PlacetteSurveyPage'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
     'src/pages/SurveyPage.vue': {
       routes:
         | '/SurveyPage'
@@ -301,6 +330,14 @@ declare module 'vue-router/auto-routes' {
       pathParamNames:
         | never
     }
+    'src/pages/PlacetteSurveyListPage.vue': {
+      routes:
+        | '/PlacetteSurveyListPage'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
     'src/pages/FollowUpCreationModificationPage.vue': {
       routes:
         | '/FollowUpCreationModificationPage'
@@ -312,6 +349,14 @@ declare module 'vue-router/auto-routes' {
     'src/pages/LegalNoticesPage.vue': {
       routes:
         | '/LegalNoticesPage'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/PlacetteSurveyModificationPage.vue': {
+      routes:
+        | '/PlacetteSurveyModificationPage'
       views:
         | never
       pathParamNames:

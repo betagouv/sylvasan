@@ -5,7 +5,7 @@ from surveys.models import Placette, PlacetteSurvey
 class PlacetteSurveyMinimalSerializer(serializers.ModelSerializer):
     class Meta:
         model = PlacetteSurvey
-        fields = ("id", "name")
+        fields = ("id", "title")
 
 
 class PlacetteGeoSerializer(serializers.ModelSerializer):

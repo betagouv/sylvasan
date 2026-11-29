@@ -26,6 +26,7 @@ import PaginationSizeSelect from "../components/PaginationSizeSelect.vue"
 import VocabularySetOrderingFilter from "../components/VocabularySetOrderingFilter.vue"
 import VocabularyModal from "../components/SurveyBuilder/VocabularyModal.vue"
 import VocabularySetCreationModal from "../components/VocabularySetPage/VocabularySetCreationModal.vue"
+import { usePagination } from "../composables/usePagination"
 
 const router = useRouter()
 const route = useRoute()
@@ -65,15 +66,9 @@ const { data, execute, isFetching } = useApiFetch(url)
   .get()
   .json<PaginatedVocabularySet>()
 
-const totalPages = computed(() =>
-  data.value ? Math.ceil(data.value.count / limit.value) : 0
-)
-const pages = computed(() =>
-  Array.from({ length: totalPages.value }, (_, i) => ({
-    label: String(i + 1),
-    title: `Page ${i + 1}`,
-    href: `${route.path}?page=${i + 1}`,
-  }))
+const { totalPages, pages } = usePagination(
+  () => data.value?.count,
+  limit,
 )
 
 const updateQuery = (newQuery: Record<string, string | number>) =>

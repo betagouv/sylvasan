@@ -1,0 +1,28 @@
+from rest_framework import serializers
+
+from surveys.models import Placette
+
+
+class SimplePlacetteSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Placette
+        fields = (
+            "id",
+            "label",
+            "code",
+            "lat",
+            "lon",
+            "created_by",
+            "accessors",
+            "characteristics",
+        )
+
+    def get_fields(self):
+        # Import différé pour éviter la dépendance circulaire
+        # users.serializers.user → surveys.serializers → surveys.serializers.placette
+        from users.serializers.user import UserDisplaySerializer
+
+        fields = super().get_fields()
+        fields["created_by"] = UserDisplaySerializer(read_only=True)
+        fields["accessors"] = UserDisplaySerializer(many=True, read_only=True)
+        return fields

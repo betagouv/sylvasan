@@ -27,6 +27,7 @@ import PaginationSizeSelect from "../components/PaginationSizeSelect.vue"
 import DateRangeFilter from "../components/DateRangeFilter.vue"
 import OrderingFilter from "../components/OrderingFilter.vue"
 import type { UserDisplay } from "@shared-types/api"
+import { usePagination } from "../composables/usePagination"
 
 const router = useRouter()
 const route = useRoute()
@@ -82,16 +83,9 @@ const fetchSearchResults = async () => {
   // TODO  <- Gestion d'erreur
 }
 
-const totalPages = computed(() =>
-  data.value ? Math.ceil(data.value.count / limit.value) : 0
-)
-
-const pages = computed(() =>
-  Array.from({ length: totalPages.value }, (_, i) => ({
-    label: String(i + 1),
-    title: `Page ${i + 1}`,
-    href: `${route.path}?page=${i + 1}`,
-  }))
+const { totalPages, pages } = usePagination(
+  () => data.value?.count,
+  limit,
 )
 
 const getRespondantName = (respondant: UserDisplay | null) => {

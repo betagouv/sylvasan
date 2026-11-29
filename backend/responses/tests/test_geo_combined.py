@@ -286,7 +286,7 @@ class TestCombinedGeoPlacettes(APITestCase):
     def test_payload_placette_contient_champs_attendus(self):
         """Chaque placette du payload contient id, lat, lon, label, placette_surveys, characteristics."""
         org = OrganisationFactory()
-        placette_survey = PlacetteSurveyFactory(organisation=org, is_published=True, name="Protocole test")
+        placette_survey = PlacetteSurveyFactory(organisation=org, is_published=True, title="Protocole test")
         _placette(placette_survey)
         MembershipFactory(user=authenticate.user, organisation=org, membership_type=MembershipType.ADMIN)
 
@@ -295,7 +295,7 @@ class TestCombinedGeoPlacettes(APITestCase):
         item = response.data["placettes"][0]
         for field in ("id", "lat", "lon", "label", "survey", "characteristics"):
             self.assertIn(field, item)
-        self.assertEqual(item["survey"]["name"], "Protocole test")
+        self.assertEqual(item["survey"]["title"], "Protocole test")
 
 
 class TestCombinedGeoMixte(APITestCase):
