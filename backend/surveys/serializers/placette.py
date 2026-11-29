@@ -14,6 +14,7 @@ class SimplePlacetteSerializer(serializers.ModelSerializer):
             "lon",
             "created_by",
             "accessors",
+            "characteristics",
         )
 
     def get_fields(self):

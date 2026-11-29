@@ -22,12 +22,16 @@ import ConfirmDeleteModal from "../components/SurveyBuilder/ConfirmDeleteModal.v
 import type { Placette } from "../../../shared/types/survey"
 import LatLonDisplay from "../components/LatLonDisplay.vue"
 import { usePagination } from "../composables/usePagination"
+import { DsfrButton } from "@gouvminint/vue-dsfr"
+import PlacetteModal from "../components/PlacetteModal.vue"
 
 const route = useRoute()
 const router = useRouter()
 const activeAccordion = ref<number>()
 const confirmDeleteOpened = ref(false)
 const toast = useToastStore()
+const selectedPlacette = ref<Placette | null>(null)
+const placetteModalOpened = ref(false)
 
 const {
   execute: deleteSurvey,
@@ -88,6 +92,16 @@ const rows = computed(() =>
         lat: placette.lat,
         lon: placette.lon,
       },
+      {
+        component: DsfrButton,
+        label: "Ouvrir",
+        tertiary: true,
+        size: "sm",
+        onClick: () => {
+          selectedPlacette.value = placette
+          placetteModalOpened.value = true
+        },
+      },
     ],
   })),
 )
@@ -97,6 +111,7 @@ const headers = [
   { text: "Label" },
   { text: "Créee par" },
   { text: "Emplacement" },
+  "",
 ]
 
 // Mise à jour de l'URL
@@ -259,6 +274,12 @@ watch([page, limit], () => execute())
         enquête.
       </p>
     </ConfirmDeleteModal>
+    <PlacetteModal
+      v-if="selectedPlacette"
+      v-model="placetteModalOpened"
+      :placette="selectedPlacette"
+      :placetteSchema="survey.placetteSchema"
+    />
   </div>
 </template>
 

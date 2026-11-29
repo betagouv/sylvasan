@@ -24,6 +24,8 @@ import { useAdminScopeSelection } from "../composables/useAdminScopeSelection.ts
 import { usePagination } from "../composables/usePagination.ts"
 import LatLonDisplay from "../components/LatLonDisplay.vue"
 import PlacetteSurveySidebar from "../components/PlacetteSurveySidebar.vue"
+import PlacetteModal from "../components/PlacetteModal.vue"
+import { DsfrButton } from "@gouvminint/vue-dsfr"
 
 type Section = "json_schema" | "placette_schema" | "placettes"
 const VALID_SECTIONS: Section[] = [
@@ -193,6 +195,9 @@ const {
 
 const placettes = computed(() => placetteResponse.value?.results)
 const placettesCount = computed(() => placetteResponse.value?.count)
+
+const selectedPlacette = ref<Placette | null>(null)
+const placetteModalOpened = ref(false)
 const { totalPages: placetteTotalPages, pages: placettePages } = usePagination(
   placettesCount,
   placetteLimit,
@@ -209,6 +214,16 @@ const placetteRows = computed(() =>
         lat: placette.lat,
         lon: placette.lon,
       },
+      {
+        component: DsfrButton,
+        label: "Ouvrir",
+        tertiary: true,
+        size: "sm",
+        onClick: () => {
+          selectedPlacette.value = placette
+          placetteModalOpened.value = true
+        },
+      },
     ],
   })),
 )
@@ -218,6 +233,7 @@ const placetteHeaders = [
   { text: "Label" },
   { text: "Créée par" },
   { text: "Emplacement" },
+  "",
 ]
 
 const updatePlacettePage = (newPage: number) => {
@@ -384,6 +400,12 @@ watch(placettePage, () => executePlacettes())
   </div>
 
   <EmptyPageTitleModal v-model="pageTitleModalOpened" />
+  <PlacetteModal
+    v-if="selectedPlacette"
+    v-model="placetteModalOpened"
+    :placette="selectedPlacette"
+    :placetteSchema="placetteSchema"
+  />
 </template>
 
 <style scoped>

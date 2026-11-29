@@ -159,6 +159,7 @@ export interface Placette {
   lon: number
   createdBy: UserDisplay | null
   accessors: UserDisplay[]
+  characteristics: object
 }
 
 export interface MapValue {
