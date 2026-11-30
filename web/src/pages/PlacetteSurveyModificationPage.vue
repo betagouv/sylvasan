@@ -236,7 +236,7 @@ const placetteRows = computed(() =>
     rowData: [
       placette.code,
       placette.label,
-      placette.createdBy,
+      placette.dsfCoCode,
       {
         component: LatLonDisplay,
         lat: placette.lat,
@@ -259,7 +259,7 @@ const placetteRows = computed(() =>
 const placetteHeaders = [
   { text: "Code" },
   { text: "Label" },
-  { text: "Créée par" },
+  { text: "Code CO" },
   { text: "Emplacement" },
   "",
 ]

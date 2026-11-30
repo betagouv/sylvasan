@@ -160,6 +160,7 @@ export interface Placette {
   createdBy: UserDisplay | null
   accessors: UserDisplay[]
   characteristics: object
+  dsfCoCode: string | null
 }
 
 export interface MapValue {
