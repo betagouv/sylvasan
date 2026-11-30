@@ -1,6 +1,6 @@
 from unittest.mock import patch
 
-from django.test import override_settings
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from organisations.factories import MembershipFactory, OrganisationFactory, PoleFactory
@@ -8,10 +8,11 @@ from organisations.models import Membership
 from organisations.models.membership import MembershipType
 from rest_framework import status
 from rest_framework.test import APITestCase
+from surveys.factories import PlacetteFactory
 from users.factories import UserFactory
 from users.models import User, UserSource
 
-from organisation_specific.dsf.views.oauth import _assign_membership, oauth
+from organisation_specific.dsf.views.oauth import _assign_membership, _upsert_user_from_claims, oauth
 
 MOCK_CLAIMS = {
     "sub": "CO12345",
@@ -519,3 +520,87 @@ class TestAssignMembership(APITestCase):
             ).exists()
         )
         self.assertTrue(Membership.objects.filter(pk=other_membership.pk).exists())
+
+
+CLAIMS_CO12345 = {
+    "sub": "CO12345",
+    "user_info": {"email": "co@example.com", "prenom": "CO", "nom": "Test", "echelon": ""},
+    "codes_da": [],
+}
+
+
+class TestAssignPendingPlacettes(TestCase):
+    def test_placette_sans_createur_rattachee_au_premier_login(self):
+        """Une placette avec le bon dsf_co_code et sans créateur est rattachée à l'utilisateur."""
+        placette = PlacetteFactory(dsf_co_code="CO12345", created_by=None)
+
+        _upsert_user_from_claims(CLAIMS_CO12345)
+
+        placette.refresh_from_db()
+        user = User.objects.get(external_id="CO12345")
+        self.assertEqual(placette.created_by, user)
+        self.assertIn(user, placette.accessors.all())
+
+    def test_placette_ajoutee_aux_accessors(self):
+        """L'utilisateur est ajouté aux accessors de la placette en attente."""
+        placette = PlacetteFactory(dsf_co_code="CO12345", created_by=None)
+
+        _upsert_user_from_claims(CLAIMS_CO12345)
+
+        user = User.objects.get(external_id="CO12345")
+        self.assertIn(user, placette.accessors.all())
+
+    def test_placette_avec_createur_existant_non_modifiee(self):
+        """Une placette déjà attribuée à un autre créateur n'est pas modifiée."""
+        autre_user = UserFactory()
+        placette = PlacetteFactory(dsf_co_code="CO12345", created_by=autre_user)
+
+        _upsert_user_from_claims(CLAIMS_CO12345)
+
+        placette.refresh_from_db()
+        self.assertEqual(placette.created_by, autre_user)
+
+    def test_placette_code_co_different_non_touchee(self):
+        """Une placette avec un dsf_co_code différent n'est pas touchée."""
+        placette = PlacetteFactory(dsf_co_code="CO99999", created_by=None)
+
+        _upsert_user_from_claims(CLAIMS_CO12345)
+
+        placette.refresh_from_db()
+        self.assertIsNone(placette.created_by)
+
+    def test_sans_dsf_co_code_non_touchee(self):
+        """Une placette sans dsf_co_code n'est pas touchée."""
+        placette = PlacetteFactory(dsf_co_code=None, created_by=None)
+
+        _upsert_user_from_claims(CLAIMS_CO12345)
+
+        placette.refresh_from_db()
+        self.assertIsNone(placette.created_by)
+
+    def test_sans_placettes_en_attente_pas_derreur(self):
+        """L'appel sans placettes en attente ne lève pas d'exception."""
+        _upsert_user_from_claims(CLAIMS_CO12345)
+        self.assertTrue(User.objects.filter(external_id="CO12345").exists())
+
+    def test_re_login_ne_touche_pas_created_by_deja_assigne(self):
+        """Sur un re-login DSF, les placettes déjà assignées ne sont pas réécrites."""
+        user = UserFactory(external_id="CO12345", source=UserSource.DSF, username="CO12345")
+        placette = PlacetteFactory(dsf_co_code="CO12345", created_by=user)
+
+        _upsert_user_from_claims(CLAIMS_CO12345)
+
+        placette.refresh_from_db()
+        self.assertEqual(placette.created_by, user)
+
+    def test_plusieurs_placettes_en_attente_toutes_rattachees(self):
+        """Toutes les placettes en attente avec le bon code sont rattachées en un seul login."""
+        p1 = PlacetteFactory(dsf_co_code="CO12345", created_by=None)
+        p2 = PlacetteFactory(dsf_co_code="CO12345", created_by=None)
+
+        _upsert_user_from_claims(CLAIMS_CO12345)
+
+        user = User.objects.get(external_id="CO12345")
+        for p in [p1, p2]:
+            p.refresh_from_db()
+            self.assertEqual(p.created_by, user)
