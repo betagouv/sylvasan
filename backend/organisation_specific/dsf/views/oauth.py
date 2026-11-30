@@ -254,7 +254,15 @@ def _upsert_user_from_claims(claims: dict) -> tuple:
     except Organisation.DoesNotExist:
         logger.warning("Organisation DSF not found, skipping membership assignment for user_id=%s", user.id)
 
-    _assign_pending_placettes(user, external_id)
+    try:
+        _assign_pending_placettes(user, external_id)
+    except Exception:
+        logger.exception(
+            "Échec du rattachement des placettes en attente — user_id=%s username=%s external_id=%s",
+            user.id,
+            user.username,
+            external_id,
+        )
 
     return user, echelon
 
@@ -371,18 +379,28 @@ def _assign_pending_placettes(user: User, external_id: str) -> None:
     # Import local pour éviter une dépendance circulaire au niveau module (oauth → surveys).
     from surveys.models import Placette
 
-    pending = list(Placette.objects.filter(dsf_co_code=external_id, created_by__isnull=True))
-    if not pending:
+    pending_ids = list(
+        Placette.objects.filter(dsf_co_code=external_id, created_by__isnull=True).values_list("pk", flat=True)
+    )
+    if not pending_ids:
         return
 
-    ids = [p.pk for p in pending]
-    Placette.objects.filter(pk__in=ids).update(created_by=user)
-    for placette in pending:
-        placette.accessors.add(user)
+    # Re-vérifier created_by__isnull=True au moment de l'écriture pour éviter les race conditions.
+    updated_count = Placette.objects.filter(pk__in=pending_ids, created_by__isnull=True).update(created_by=user)
+    if not updated_count:
+        return
+
+    # Restreindre l'ajout aux accessors aux seules placettes effectivement mises à jour.
+    actually_updated_ids = Placette.objects.filter(pk__in=pending_ids, created_by=user).values_list("pk", flat=True)
+    Through = Placette.accessors.through
+    Through.objects.bulk_create(
+        [Through(placette_id=pk, user_id=user.pk) for pk in actually_updated_ids],
+        ignore_conflicts=True,
+    )
 
     logger.info(
         "Placettes en attente rattachées à l'utilisateur DSF — user_id=%s username=%s count=%d",
         user.id,
         user.username,
-        len(pending),
+        updated_count,
     )
