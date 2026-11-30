@@ -1,7 +1,8 @@
 import { defineStore } from "pinia"
 import { ref } from "vue"
 import type { LoggedUser } from "@shared-types/api"
-import type { VocabularySet } from "@shared-types/survey"
+import type { SurveySchema, VocabularySet } from "@shared-types/survey"
+import { flattenFields } from "@shared-utils/survey"
 import { useApiFetch } from "../utils/data-fetching"
 
 export const useRootStore = defineStore("root", () => {
@@ -37,10 +38,18 @@ export const useRootStore = defineStore("root", () => {
 
   const fetchVocabularyDetail = async (code: string) => {
     if (vocabularyDetails.value[code]) return
-    const { data, response } = await useApiFetch(
-      `/vocabularies/${code}/`
-    ).json()
+    const { data, response } = await useApiFetch(`/vocabularies/${code}/`).json()
     if (response.value?.ok) vocabularyDetails.value[code] = data.value
+  }
+
+  const fetchVocabulariesForSchema = (schema: SurveySchema | null | undefined) => {
+    if (!schema) return
+    const codes = new Set(
+      flattenFields(schema.fields)
+        .map((f) => f.vocabulary)
+        .filter((v): v is string => !!v),
+    )
+    for (const code of codes) fetchVocabularyDetail(code)
   }
 
   const fetchInitialData: () => Promise<undefined> = async () => {
@@ -55,6 +64,7 @@ export const useRootStore = defineStore("root", () => {
     vocabularies,
     vocabularyDetails,
     fetchVocabularyDetail,
+    fetchVocabulariesForSchema,
     refreshVocabularies,
     initialDataLoaded,
     fetchInitialData,

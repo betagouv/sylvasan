@@ -131,6 +131,13 @@ function emptySchema(): SurveySchema {
 const schema = ref<SurveySchema>(emptySchema())
 const placetteSchema = ref<SurveySchema>(emptySchema())
 
+// Charge les entrées des vocabulaires du placette_schema une seule fois, dès que le schéma est disponible.
+watch(
+  () => placetteSchema.value,
+  (schema) => store.fetchVocabulariesForSchema(schema),
+  { immediate: true },
+)
+
 const pageTitleModalOpened = ref(false)
 
 const payload = computed(() => ({

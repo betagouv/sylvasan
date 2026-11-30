@@ -19,6 +19,10 @@ const characteristicItems = computed(() => {
     ? flattenFields(props.placetteSchema.fields)
     : []
 
+  // vocabularyDetails contient les sets complets (avec entrées), contrairement à
+  // store.vocabularies qui ne contient que id/code/name (endpoint /me/).
+  const vocabsWithEntries = Object.values(store.vocabularyDetails)
+
   return Object.entries(
     props.placette.characteristics as Record<string, unknown>,
   ).map(([key, raw]) => {
@@ -26,7 +30,7 @@ const characteristicItems = computed(() => {
     return {
       label: field?.label ?? key,
       value: field
-        ? resolveFieldValue(field, raw, store.vocabularies)
+        ? resolveFieldValue(field, raw, vocabsWithEntries)
         : raw != null
           ? String(raw)
           : "–",

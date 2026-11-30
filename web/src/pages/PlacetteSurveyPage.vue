@@ -19,14 +19,16 @@ import { useRoute, useRouter } from "vue-router"
 import { ref, computed, watch } from "vue"
 import { useToastStore } from "../stores/toast"
 import ConfirmDeleteModal from "../components/SurveyBuilder/ConfirmDeleteModal.vue"
-import type { Placette } from "../../../shared/types/survey"
+import type { Placette, SurveySchema } from "../../../shared/types/survey"
 import LatLonDisplay from "../components/LatLonDisplay.vue"
 import { usePagination } from "../composables/usePagination"
 import { DsfrButton } from "@gouvminint/vue-dsfr"
 import PlacetteModal from "../components/PlacetteModal.vue"
+import { useRootStore } from "../stores/root"
 
 const route = useRoute()
 const router = useRouter()
+const store = useRootStore()
 const activeAccordion = ref<number>()
 const confirmDeleteOpened = ref(false)
 const toast = useToastStore()
@@ -120,6 +122,13 @@ const updateQuery = (newQuery: Record<string, string | number>) =>
 const updatePage = (newPage: number) => updateQuery({ page: newPage + 1 })
 
 watch([page, limit], () => execute())
+
+// Charge les entrées des vocabulaires du placette_schema une seule fois, dès que le survey est disponible.
+watch(
+  () => survey.value?.placetteSchema as SurveySchema | null | undefined,
+  (schema) => store.fetchVocabulariesForSchema(schema),
+  { immediate: true },
+)
 </script>
 
 <template>
