@@ -22,7 +22,7 @@
     "@capacitor/cli": "^8.6.2",
     "@capacitor/core": "^8.6.2",
     "@capacitor/filesystem": "^8.1.5",
-    "@capacitor/geolocation": "^8.2.4",
+    "@capacitor/geolocation": "^8.2.5",
     "@capacitor/ios": "^8.6.2",
     "@capacitor/network": "^8.0.1",
     "@capacitor/preferences": "^8.0.1",
