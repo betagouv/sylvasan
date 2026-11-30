@@ -5,7 +5,7 @@ from django.conf import settings
 from django.test import TestCase, override_settings
 
 from organisations.factories import OrganisationFactory, PoleFactory
-from surveys.factories import PlacetteSurveyFactory
+from surveys.factories import PlacetteSurveyFactory, VocabularySetFactory
 from surveys.models import Placette
 from users.factories import UserFactory
 
@@ -208,6 +208,185 @@ class ImportDsfRppPlacettesTest(TestCase):
         self.assertEqual(Placette.objects.count(), 2)
         self.assertEqual(Placette.objects.filter(is_active=True).count(), 1)
         self.assertEqual(Placette.objects.filter(is_active=False).count(), 1)
+
+
+@override_settings(DATABASES=DATABASES_WITH_DSF_REF)
+@patch("organisation_specific.dsf.management.commands.import_dsf_rpp_placettes.connections")
+class ImportDsfRppPlacettesSchemaTest(TestCase):
+    """Tests liés à la génération et à la structure du placette_schema."""
+
+    def setUp(self):
+        self.survey = PlacetteSurveyFactory()
+
+    def _handle(self, mock_conns, survey_id=None, force_schema=False, dry_run=False, rows=None):
+        if rows is None:
+            rows = [SAMPLE_ROW]
+        mock_conns.__getitem__.return_value = _mock_connections(rows)["dsf_ref"]
+        cmd = _make_command()
+        cmd.handle(dry_run=dry_run, survey_id=survey_id, force_schema=force_schema)
+        return cmd
+
+    def test_schema_genere_a_la_premiere_importation(self, mock_conns):
+        self._handle(mock_conns, survey_id=self.survey.pk)
+        self.survey.refresh_from_db()
+        self.assertIsNotNone(self.survey.placette_schema)
+
+    def test_schema_non_genere_sans_survey(self, mock_conns):
+        self._handle(mock_conns, survey_id=None)
+        self.survey.refresh_from_db()
+        self.assertIsNone(self.survey.placette_schema)
+
+    def test_schema_non_ecrase_si_deja_present(self, mock_conns):
+        schema_original = {"version": "custom", "fields": [], "pages": []}
+        self.survey.placette_schema = schema_original
+        self.survey.save()
+
+        cmd = self._handle(mock_conns, survey_id=self.survey.pk, force_schema=False)
+
+        self.survey.refresh_from_db()
+        self.assertEqual(self.survey.placette_schema, schema_original)
+        self.assertIn("déjà présent", cmd.stdout.getvalue())
+
+    def test_force_schema_ecrase_schema_existant(self, mock_conns):
+        self.survey.placette_schema = {"version": "custom", "fields": [], "pages": []}
+        self.survey.save()
+
+        cmd = self._handle(mock_conns, survey_id=self.survey.pk, force_schema=True)
+
+        self.survey.refresh_from_db()
+        self.assertEqual(self.survey.placette_schema["version"], "1.0")
+        self.assertIn("régénéré", cmd.stdout.getvalue())
+
+    def test_schema_non_genere_en_dry_run(self, mock_conns):
+        self._handle(mock_conns, survey_id=self.survey.pk, dry_run=True)
+        self.survey.refresh_from_db()
+        self.assertIsNone(self.survey.placette_schema)
+
+    def test_schema_contient_six_champs_dans_le_bon_ordre(self, mock_conns):
+        self._handle(mock_conns, survey_id=self.survey.pk)
+        self.survey.refresh_from_db()
+        field_ids = [f["id"] for f in self.survey.placette_schema["fields"]]
+        self.assertEqual(
+            field_ids,
+            ["topo", "expoliz", "annee_plant", "code_essence", "code_essence2", "long_lisiere"],
+        )
+
+    def test_schema_contient_une_page_avec_tous_les_champs(self, mock_conns):
+        self._handle(mock_conns, survey_id=self.survey.pk)
+        self.survey.refresh_from_db()
+        pages = self.survey.placette_schema["pages"]
+        self.assertEqual(len(pages), 1)
+        self.assertEqual(
+            pages[0]["fields"],
+            ["topo", "expoliz", "annee_plant", "code_essence", "code_essence2", "long_lisiere"],
+        )
+
+    def test_expoliz_est_le_seul_champ_obligatoire(self, mock_conns):
+        self._handle(mock_conns, survey_id=self.survey.pk)
+        self.survey.refresh_from_db()
+        for field in self.survey.placette_schema["fields"]:
+            if field["id"] == "expoliz":
+                self.assertTrue(field.get("required"), "expoliz devrait être obligatoire")
+            else:
+                self.assertNotEqual(field.get("required"), True, f"{field['id']} ne devrait pas être obligatoire")
+
+    def test_champs_nominaux_ont_le_bon_vocabulaire(self, mock_conns):
+        self._handle(mock_conns, survey_id=self.survey.pk)
+        self.survey.refresh_from_db()
+        vocabulaires_attendus = {
+            "topo": "TOPO",
+            "expoliz": "EZD2",
+            "code_essence": "ESSDSF",
+            "code_essence2": "ESSDSF",
+        }
+        for field in self.survey.placette_schema["fields"]:
+            if field["id"] in vocabulaires_attendus:
+                self.assertEqual(field.get("vocabulary"), vocabulaires_attendus[field["id"]])
+
+    def test_champs_continus_sont_de_type_number_entier(self, mock_conns):
+        self._handle(mock_conns, survey_id=self.survey.pk)
+        self.survey.refresh_from_db()
+        for field in self.survey.placette_schema["fields"]:
+            if field["id"] in ("annee_plant", "long_lisiere"):
+                self.assertEqual(field["type"], "number")
+                self.assertEqual(field.get("validation", {}).get("numberType"), "integer")
+                self.assertEqual(field.get("ui", {}).get("widget"), "number")
+
+
+@override_settings(DATABASES=DATABASES_WITH_DSF_REF)
+@patch("organisation_specific.dsf.management.commands.import_dsf_rpp_placettes.connections")
+class ImportDsfRppPlacettesVocabularyWarningTest(TestCase):
+    """Tests liés à l'avertissement sur les vocabulaires manquants."""
+
+    def setUp(self):
+        self.survey = PlacetteSurveyFactory()
+
+    def _handle(self, mock_conns):
+        mock_conns.__getitem__.return_value = _mock_connections([SAMPLE_ROW])["dsf_ref"]
+        cmd = _make_command()
+        cmd.handle(dry_run=False, survey_id=self.survey.pk)
+        return cmd
+
+    def test_avertissement_si_vocabulaires_absents(self, mock_conns):
+        # Aucun VocabularySet créé → les 3 codes (TOPO, EZD2, ESSDSF) sont manquants
+        cmd = self._handle(mock_conns)
+        self.assertIn("absents", cmd.stderr.getvalue())
+
+    def test_avertissement_liste_les_codes_manquants(self, mock_conns):
+        # Seul EZD2 manque
+        VocabularySetFactory(code="TOPO")
+        VocabularySetFactory(code="ESSDSF")
+
+        cmd = self._handle(mock_conns)
+        self.assertIn("EZD2", cmd.stderr.getvalue())
+        self.assertNotIn("TOPO", cmd.stderr.getvalue())
+        self.assertNotIn("ESSDSF", cmd.stderr.getvalue())
+
+    def test_pas_avertissement_si_tous_vocabulaires_presents(self, mock_conns):
+        VocabularySetFactory(code="TOPO")
+        VocabularySetFactory(code="EZD2")
+        VocabularySetFactory(code="ESSDSF")
+
+        cmd = self._handle(mock_conns)
+        self.assertEqual("", cmd.stderr.getvalue())
+
+
+@override_settings(DATABASES=DATABASES_WITH_DSF_REF)
+@patch("organisation_specific.dsf.management.commands.import_dsf_rpp_placettes.connections")
+class ImportDsfRppPlacettesCharacteristicsNumeriquesTest(TestCase):
+    """Tests liés à la conversion des champs numériques dans characteristics."""
+
+    def _handle(self, mock_conns, row):
+        mock_conns.__getitem__.return_value = _mock_connections([row])["dsf_ref"]
+        cmd = _make_command()
+        cmd.handle(dry_run=False, survey_id=None)
+        return cmd
+
+    def test_annee_plant_stockee_comme_entier(self, mock_conns):
+        # SAMPLE_ROW a annee_plant="2024" (texte retourné par la vue DSF)
+        self._handle(mock_conns, SAMPLE_ROW)
+        p = Placette.objects.get()
+        self.assertEqual(p.characteristics["annee_plant"], 2024)
+        self.assertIsInstance(p.characteristics["annee_plant"], int)
+
+    def test_annee_plant_nulle_reste_none(self, mock_conns):
+        # SAMPLE_ROW_INACTIVE a annee_plant=None
+        self._handle(mock_conns, SAMPLE_ROW_INACTIVE)
+        p = Placette.objects.get()
+        self.assertIsNone(p.characteristics["annee_plant"])
+
+    def test_long_lisiere_null_reste_none(self, mock_conns):
+        # SAMPLE_ROW a long_lisiere=None
+        self._handle(mock_conns, SAMPLE_ROW)
+        p = Placette.objects.get()
+        self.assertIsNone(p.characteristics["long_lisiere"])
+
+    def test_long_lisiere_stockee_comme_entier(self, mock_conns):
+        row_avec_lisiere = ("PP11111", 11111, None, "O", True, 47.5, 1.5, "1", "5", None, "871", None, "150")
+        self._handle(mock_conns, row_avec_lisiere)
+        p = Placette.objects.get()
+        self.assertEqual(p.characteristics["long_lisiere"], 150)
+        self.assertIsInstance(p.characteristics["long_lisiere"], int)
 
 
 class ImportDsfRppPlacettesNoDsfrRefTest(TestCase):

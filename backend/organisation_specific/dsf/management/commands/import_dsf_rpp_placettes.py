@@ -5,10 +5,74 @@ from django.core.management.base import BaseCommand
 from django.db import connections
 
 from organisations.models import Pole
-from surveys.models import Placette, PlacetteSurvey
+from surveys.models import Placette, PlacetteSurvey, VocabularySet
 from users.models import User
 
 logger = logging.getLogger(__name__)
+
+# Champs persistants de la placette RPP — sources : metadsf.addonnee + metadsf.abunite.
+# Labels normalisés (première lettre majuscule, reste minuscule) avec accents corrigés
+# par rapport aux labels DSF tout-majuscule.
+PLACETTE_SCHEMA_FIELDS = [
+    {
+        "id": "topo",
+        "type": "string",
+        "label": "Position topographique",
+        "vocabulary": "TOPO",
+        "ui": {"widget": "select"},
+    },
+    {
+        "id": "expoliz",
+        "type": "string",
+        "label": "Exposition de la lisière",
+        "required": True,
+        "vocabulary": "EZD2",
+        "ui": {"widget": "select"},
+    },
+    {
+        "id": "annee_plant",
+        "type": "number",
+        "label": "Année de plantation",
+        "ui": {"widget": "number"},
+        "validation": {"numberType": "integer"},
+    },
+    {
+        "id": "code_essence",
+        "type": "string",
+        "label": "Essence",
+        "vocabulary": "ESSDSF",
+        "ui": {"widget": "autocomplete"},
+    },
+    {
+        "id": "code_essence2",
+        "type": "string",
+        "label": "Essence secondaire",
+        "vocabulary": "ESSDSF",
+        "ui": {"widget": "autocomplete"},
+    },
+    {
+        "id": "long_lisiere",
+        "type": "number",
+        "label": "Longueur de lisière",
+        "ui": {"widget": "number"},
+        "validation": {"numberType": "integer"},
+    },
+]
+
+
+def _build_placette_schema() -> dict:
+    return {
+        "version": "1.0",
+        "fields": PLACETTE_SCHEMA_FIELDS,
+        "pages": [
+            {
+                "id": "page_1",
+                "title": "Caractéristiques de la placette",
+                "fields": [f["id"] for f in PLACETTE_SCHEMA_FIELDS],
+            }
+        ],
+    }
+
 
 # Ordre des colonnes retournées par RPP_SQL — doit rester synchronisé avec la requête.
 COLUMNS = (
@@ -85,10 +149,17 @@ class Command(BaseCommand):
             dest="survey_id",
             help="Identifiant du PlacetteSurvey Sylvasan auquel rattacher les placettes importées",
         )
+        parser.add_argument(
+            "--force-schema",
+            action="store_true",
+            dest="force_schema",
+            help="Régénère le placette_schema même s'il existe déjà sur l'enquête",
+        )
 
     def handle(self, *args, **options):
         dry_run = options["dry_run"]
         survey_id = options.get("survey_id")
+        force_schema = options.get("force_schema", False)
 
         if "dsf_ref" not in settings.DATABASES:
             self.stderr.write(
@@ -133,10 +204,10 @@ class Command(BaseCommand):
             characteristics = {
                 "topo": r["topo"],
                 "expoliz": r["expoliz"],
-                "annee_plant": r["annee_plant"],
+                "annee_plant": int(r["annee_plant"]) if r["annee_plant"] is not None else None,
                 "code_essence": r["code_essence"],
                 "code_essence2": r["code_essence2"],
-                "long_lisiere": r["long_lisiere"],
+                "long_lisiere": int(r["long_lisiere"]) if r["long_lisiere"] is not None else None,
             }
 
             if dry_run:
@@ -203,3 +274,28 @@ class Command(BaseCommand):
                 f"{totals['skipped_no_coords']} ignorée(s) (coordonnées manquantes)"
             )
         )
+
+        if survey is not None:
+            self._update_placette_schema(survey, force_schema)
+            self._warn_missing_vocabularies()
+
+    def _update_placette_schema(self, survey: PlacetteSurvey, force: bool) -> None:
+        if survey.placette_schema is not None and not force:
+            self.stdout.write("Schéma placette déjà présent — utilisez --force-schema pour le régénérer.")
+            return
+        survey.placette_schema = _build_placette_schema()
+        survey.save(update_fields=["placette_schema"])
+        verb = "régénéré" if force else "généré"
+        self.stdout.write(self.style.SUCCESS(f"Schéma placette {verb} pour « {survey.title} »."))
+
+    def _warn_missing_vocabularies(self) -> None:
+        vocab_codes = {f["vocabulary"] for f in PLACETTE_SCHEMA_FIELDS if "vocabulary" in f}
+        existing = set(VocabularySet.objects.filter(code__in=vocab_codes).values_list("code", flat=True))
+        missing = sorted(vocab_codes - existing)
+        if missing:
+            self.stderr.write(
+                self.style.WARNING("Vocabulaires référencés dans le schéma placette mais absents de Sylvasan :")
+            )
+            for code in missing:
+                self.stderr.write(self.style.WARNING(f"  - {code}"))
+            self.stderr.write(self.style.WARNING("Lancez la synchronisation des vocabulaires DSF pour les importer."))
