@@ -5,6 +5,7 @@ from django.conf import settings
 from django.core.management.base import BaseCommand
 from django.db import connections
 
+from common.models import Commune
 from organisations.models import Pole
 from surveys.models import Placette, PlacetteSurvey, VocabularySet
 from users.models import User
@@ -84,6 +85,7 @@ COLUMNS = (
     "actif",
     "lat",
     "lon",
+    "code_insee_user",
     "topo",
     "expoliz",
     "annee_plant",
@@ -121,6 +123,7 @@ SELECT
              THEN ST_X(ST_Transform(ST_SetSRID(ST_MakePoint(l.x, l.y), 27572), 4326))
         ELSE NULL
     END AS lon,
+    NULLIF(trim(l.code_insee_user), '') AS code_insee_user,
     pr.topo,
     pr.expoliz,
     pr.annee_plant,
@@ -188,6 +191,7 @@ class Command(BaseCommand):
         users_by_external_id = {
             u.external_id: u for u in User.objects.exclude(external_id__isnull=True).exclude(external_id="")
         }
+        communes_by_code_insee = {c.code_insee: c for c in Commune.objects.all()}
 
         totals = {"created": 0, "updated": 0, "skipped_no_coords": 0}
 
@@ -201,6 +205,13 @@ class Command(BaseCommand):
 
             pole = poles_by_dsf_code.get(r["echelon"])
             created_by = users_by_external_id.get(r["code_co"]) if r["code_co"] else None
+            commune = communes_by_code_insee.get(r["code_insee_user"]) if r["code_insee_user"] else None
+            if r["code_insee_user"] and commune is None:
+                logger.warning(
+                    "Commune introuvable pour %s (code INSEE %s) — import_communes non exécuté ?",
+                    r["code_placette"],
+                    r["code_insee_user"],
+                )
 
             characteristics = {
                 "topo": r["topo"],
@@ -232,6 +243,7 @@ class Command(BaseCommand):
                 "characteristics": characteristics,
                 "pole": pole,
                 "dsf_co_code": r["code_co"] or None,
+                "commune": commune,
                 # created_by exclus des defaults : on ne l'écrase pas lors des ré-imports.
             }
             if survey is not None:

@@ -16,10 +16,25 @@ DATABASES_WITH_DSF_REF = {**settings.DATABASES, "dsf_ref": {"ENGINE": "django.db
 
 # Ligne DSF type (correspond à l'ordre de COLUMNS dans la commande)
 # (code_placette, id_localisation, code_co, echelon, actif, lat, lon,
-#  topo, expoliz, annee_plant, code_essence, code_essence2, long_lisiere)
-SAMPLE_ROW = ("PP32191", 77754, "32O02", "T", True, 43.80928, -0.06536, "2", "6", "2024", "871", None, None)
-SAMPLE_ROW_INACTIVE = ("PP05081", 35920, "04O03", "A", False, 44.12345, 1.23456, "1", "5", None, "880", "000", None)
-SAMPLE_ROW_NO_COORDS = ("PP99999", 99999, None, "O", True, None, None, "3", "7", None, "871", None, None)
+#  code_insee_user, topo, expoliz, annee_plant, code_essence, code_essence2, long_lisiere)
+SAMPLE_ROW = ("PP32191", 77754, "32O02", "T", True, 43.80928, -0.06536, "40001", "2", "6", "2024", "871", None, None)
+SAMPLE_ROW_INACTIVE = (
+    "PP05081",
+    35920,
+    "04O03",
+    "A",
+    False,
+    44.12345,
+    1.23456,
+    None,
+    "1",
+    "5",
+    None,
+    "880",
+    "000",
+    None,
+)
+SAMPLE_ROW_NO_COORDS = ("PP99999", 99999, None, "O", True, None, None, None, "3", "7", None, "871", None, None)
 
 
 def _make_command():
@@ -130,7 +145,7 @@ class ImportDsfRppPlacettesTest(TestCase):
         mock_conns.__getitem__.return_value = _mock_connections([SAMPLE_ROW_NO_COORDS])["dsf_ref"]
         # SAMPLE_ROW_NO_COORDS a code_co=None et sera ignorée (pas de coords),
         # donc on teste avec une ligne sans code_co mais avec coords
-        row_sans_co = ("PP11111", 11111, None, "O", True, 47.5, 1.5, "1", "5", None, "871", None, None)
+        row_sans_co = ("PP11111", 11111, None, "O", True, 47.5, 1.5, None, "1", "5", None, "871", None, None)
         mock_conns.__getitem__.return_value = _mock_connections([row_sans_co])["dsf_ref"]
 
         cmd = _make_command()
@@ -406,7 +421,7 @@ class ImportDsfRppPlacettesCharacteristicsNumeriquesTest(TestCase):
         self.assertIsNone(p.characteristics["long_lisiere"])
 
     def test_long_lisiere_stockee_comme_entier(self, mock_conns):
-        row_avec_lisiere = ("PP11111", 11111, None, "O", True, 47.5, 1.5, "1", "5", None, "871", None, "150")
+        row_avec_lisiere = ("PP11111", 11111, None, "O", True, 47.5, 1.5, None, "1", "5", None, "871", None, "150")
         self._handle(mock_conns, row_avec_lisiere)
         p = Placette.objects.get()
         self.assertEqual(p.characteristics["long_lisiere"], 150)
@@ -414,7 +429,7 @@ class ImportDsfRppPlacettesCharacteristicsNumeriquesTest(TestCase):
 
     def test_annee_plant_chaine_vide_traitee_comme_none(self, mock_conns):
         # La vue DSF peut retourner "" au lieu de NULL pour les colonnes VARCHAR vides.
-        row_chaine_vide = ("PP22222", 22222, None, "O", True, 47.5, 1.5, "1", "5", "", "871", None, "")
+        row_chaine_vide = ("PP22222", 22222, None, "O", True, 47.5, 1.5, None, "1", "5", "", "871", None, "")
         self._handle(mock_conns, row_chaine_vide)
         p = Placette.objects.get()
         self.assertIsNone(p.characteristics["annee_plant"])
