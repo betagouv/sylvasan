@@ -257,6 +257,12 @@ class ImportDsfRppPlacettesSchemaTest(TestCase):
         self.assertEqual(self.survey.placette_schema["version"], "1.0")
         self.assertIn("régénéré", cmd.stdout.getvalue())
 
+    def test_force_schema_sur_schema_absent_affiche_genere(self, mock_conns):
+        # --force-schema sur un survey sans schéma → "généré", pas "régénéré"
+        cmd = self._handle(mock_conns, survey_id=self.survey.pk, force_schema=True)
+        self.assertIn("généré", cmd.stdout.getvalue())
+        self.assertNotIn("régénéré", cmd.stdout.getvalue())
+
     def test_schema_non_genere_en_dry_run(self, mock_conns):
         self._handle(mock_conns, survey_id=self.survey.pk, dry_run=True)
         self.survey.refresh_from_db()
@@ -350,6 +356,24 @@ class ImportDsfRppPlacettesVocabularyWarningTest(TestCase):
         cmd = self._handle(mock_conns)
         self.assertEqual("", cmd.stderr.getvalue())
 
+    def test_avertissement_basé_sur_schema_existant_et_non_sur_constante(self, mock_conns):
+        # Le survey a déjà un schéma custom référençant un vocabulaire inconnu.
+        # Sans --force-schema, le schéma n'est pas régénéré : l'avertissement doit
+        # porter sur le schéma existant (CUSTOM_VOC), pas sur la constante (TOPO/EZD2/ESSDSF).
+        self.survey.placette_schema = {
+            "version": "1.0",
+            "fields": [{"id": "foo", "type": "string", "label": "Foo", "vocabulary": "CUSTOM_VOC"}],
+            "pages": [],
+        }
+        self.survey.save()
+        mock_conns.__getitem__.return_value = _mock_connections([SAMPLE_ROW])["dsf_ref"]
+        cmd = _make_command()
+        cmd.handle(dry_run=False, survey_id=self.survey.pk, force_schema=False)
+
+        self.assertIn("CUSTOM_VOC", cmd.stderr.getvalue())
+        self.assertNotIn("TOPO", cmd.stderr.getvalue())
+        self.assertNotIn("EZD2", cmd.stderr.getvalue())
+
 
 @override_settings(DATABASES=DATABASES_WITH_DSF_REF)
 @patch("organisation_specific.dsf.management.commands.import_dsf_rpp_placettes.connections")
@@ -387,6 +411,14 @@ class ImportDsfRppPlacettesCharacteristicsNumeriquesTest(TestCase):
         p = Placette.objects.get()
         self.assertEqual(p.characteristics["long_lisiere"], 150)
         self.assertIsInstance(p.characteristics["long_lisiere"], int)
+
+    def test_annee_plant_chaine_vide_traitee_comme_none(self, mock_conns):
+        # La vue DSF peut retourner "" au lieu de NULL pour les colonnes VARCHAR vides.
+        row_chaine_vide = ("PP22222", 22222, None, "O", True, 47.5, 1.5, "1", "5", "", "871", None, "")
+        self._handle(mock_conns, row_chaine_vide)
+        p = Placette.objects.get()
+        self.assertIsNone(p.characteristics["annee_plant"])
+        self.assertIsNone(p.characteristics["long_lisiere"])
 
 
 class ImportDsfRppPlacettesNoDsfrRefTest(TestCase):

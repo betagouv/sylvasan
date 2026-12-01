@@ -1,3 +1,4 @@
+import copy
 import logging
 
 from django.conf import settings
@@ -63,7 +64,7 @@ PLACETTE_SCHEMA_FIELDS = [
 def _build_placette_schema() -> dict:
     return {
         "version": "1.0",
-        "fields": PLACETTE_SCHEMA_FIELDS,
+        "fields": copy.deepcopy(PLACETTE_SCHEMA_FIELDS),
         "pages": [
             {
                 "id": "page_1",
@@ -204,10 +205,10 @@ class Command(BaseCommand):
             characteristics = {
                 "topo": r["topo"],
                 "expoliz": r["expoliz"],
-                "annee_plant": int(r["annee_plant"]) if r["annee_plant"] is not None else None,
+                "annee_plant": int(r["annee_plant"]) if r["annee_plant"] else None,
                 "code_essence": r["code_essence"],
                 "code_essence2": r["code_essence2"],
-                "long_lisiere": int(r["long_lisiere"]) if r["long_lisiere"] is not None else None,
+                "long_lisiere": int(r["long_lisiere"]) if r["long_lisiere"] else None,
             }
 
             if dry_run:
@@ -277,19 +278,21 @@ class Command(BaseCommand):
 
         if survey is not None:
             self._update_placette_schema(survey, force_schema)
-            self._warn_missing_vocabularies()
+            if survey.placette_schema:
+                self._warn_missing_vocabularies(survey.placette_schema)
 
     def _update_placette_schema(self, survey: PlacetteSurvey, force: bool) -> None:
         if survey.placette_schema is not None and not force:
             self.stdout.write("Schéma placette déjà présent — utilisez --force-schema pour le régénérer.")
             return
+        had_schema = survey.placette_schema is not None
         survey.placette_schema = _build_placette_schema()
         survey.save(update_fields=["placette_schema"])
-        verb = "régénéré" if force else "généré"
+        verb = "régénéré" if had_schema else "généré"
         self.stdout.write(self.style.SUCCESS(f"Schéma placette {verb} pour « {survey.title} »."))
 
-    def _warn_missing_vocabularies(self) -> None:
-        vocab_codes = {f["vocabulary"] for f in PLACETTE_SCHEMA_FIELDS if "vocabulary" in f}
+    def _warn_missing_vocabularies(self, schema: dict) -> None:
+        vocab_codes = {f["vocabulary"] for f in schema.get("fields", []) if "vocabulary" in f}
         existing = set(VocabularySet.objects.filter(code__in=vocab_codes).values_list("code", flat=True))
         missing = sorted(vocab_codes - existing)
         if missing:
