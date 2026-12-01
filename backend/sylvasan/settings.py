@@ -223,7 +223,7 @@ REST_FRAMEWORK = {
     ),
     "JSON_UNDERSCOREIZE": {
         "no_underscore_before_number": True,
-        "ignore_fields": ("data",),
+        "ignore_fields": ("data", "characteristics"),
     },
     "DEFAULT_AUTHENTICATION_CLASSES": (
         "rest_framework_simplejwt.authentication.JWTAuthentication",
