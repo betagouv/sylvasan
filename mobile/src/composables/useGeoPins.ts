@@ -50,6 +50,7 @@ const SOURCE_ID = "geo-pins"
 const LAYER_CLUSTERS = "geo-pins-clusters"
 const LAYER_CLUSTER_COUNT = "geo-pins-cluster-count"
 const LAYER_UNCLUSTERED = "geo-pins-unclustered"
+const LAYER_FOLLOWUP_DOT = "geo-pins-followup-dot"
 const IMAGE_PIN_OWN = "pin-own"
 const IMAGE_PIN_OTHER = "pin-other"
 
@@ -64,7 +65,7 @@ function makePinSvg(color: string): string {
 function loadPinImage(
   mapInstance: maplibregl.Map,
   id: string,
-  color: string
+  color: string,
 ): Promise<void> {
   return new Promise((resolve, reject) => {
     const img = new Image(27, 41)
@@ -74,7 +75,7 @@ function loadPinImage(
     }
     img.onerror = reject
     img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
-      makePinSvg(color)
+      makePinSvg(color),
     )}`
   })
 }
@@ -95,6 +96,12 @@ function toPin(r: ResponseGeo): PinData {
 }
 
 function pinToFeature(pin: PinData, currentUserId: number | undefined) {
+  // Tri par date pour trouver le suivi le plus récent
+  const latestFollowUp = pin.followUps
+    .slice()
+    .sort((a, b) => a.creationDate.localeCompare(b.creationDate))
+    .at(-1)
+
   return {
     type: "Feature" as const,
     geometry: {
@@ -114,7 +121,10 @@ function pinToFeature(pin: PinData, currentUserId: number | undefined) {
       // Il nous faut sérialiser les objets de sorte qu'on puisse les récupérer après le GeoJSON
       respondant:
         pin.respondant != null ? JSON.stringify(pin.respondant) : null,
-      followUps: pin.followUps.length > 0 ? JSON.stringify(pin.followUps) : null,
+      followUps:
+        pin.followUps.length > 0 ? JSON.stringify(pin.followUps) : null,
+      // Couleur du dernier suivi pour l'indicateur visuel sur le pin
+      latestFollowUpColor: latestFollowUp?.survey?.actionColor ?? null,
     },
   }
 }
@@ -140,7 +150,7 @@ function pinFromProperties(props: Record<string, unknown>): PinData {
 
 export function useGeoPins(
   mapRef: ShallowRef<maplibregl.Map | null>,
-  filters: Ref<GeoFilters>
+  filters: Ref<GeoFilters>,
 ) {
   const authStore = useAuthStore()
   const selectedPin = ref<PinData | null>(null)
@@ -211,6 +221,25 @@ export function useGeoPins(
         "icon-ignore-placement": true,
       },
     })
+
+    // Point coloré indiquant qu'au moins un suivi existe, positionné en haut à droite de la tête du pin
+    mapInstance.addLayer({
+      id: LAYER_FOLLOWUP_DOT,
+      type: "circle",
+      source: SOURCE_ID,
+      filter: [
+        "all",
+        ["!", ["has", "point_count"]],
+        ["!=", ["get", "latestFollowUpColor"], null],
+      ],
+      paint: {
+        "circle-color": ["coalesce", ["get", "latestFollowUpColor"], "#000"],
+        "circle-radius": 6,
+        "circle-stroke-width": 1.5,
+        "circle-stroke-color": "#4d5a5f",
+        "circle-translate": [10, -40],
+      },
+    })
   }
 
   const setupLayers = async (mapInstance: maplibregl.Map) => {
@@ -223,7 +252,7 @@ export function useGeoPins(
       const clusterId = feature.properties?.cluster_id as number
       const coordinates = feature.geometry.coordinates as [number, number]
       const source = mapInstance.getSource(
-        SOURCE_ID
+        SOURCE_ID,
       ) as maplibregl.GeoJSONSource
       const zoom = await source.getClusterExpansionZoom(clusterId)
       mapInstance.easeTo({ center: coordinates, zoom })
@@ -234,7 +263,7 @@ export function useGeoPins(
       const feature = e.features?.[0]
       if (!feature?.properties) return
       const pin = pinFromProperties(
-        feature.properties as Record<string, unknown>
+        feature.properties as Record<string, unknown>,
       )
       selectedPin.value =
         selectedPin.value?.responseId === pin.responseId ? null : pin
@@ -296,7 +325,7 @@ export function useGeoPins(
       ...filtersToParams(filters.value),
     })
     const { data, error } = await useApiFetch(
-      `/mobile/responses/geo/?${params}`
+      `/mobile/responses/geo/?${params}`,
     ).json<ResponseGeo[]>()
 
     loading.value = false
@@ -339,5 +368,11 @@ export function useGeoPins(
     }
   })
 
-  return { selectedPin, showSearchHere, loading, fetchPins, reattachLayers: setupSourceAndLayers }
+  return {
+    selectedPin,
+    showSearchHere,
+    loading,
+    fetchPins,
+    reattachLayers: setupSourceAndLayers,
+  }
 }
