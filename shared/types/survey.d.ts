@@ -151,6 +151,12 @@ export interface PlacetteSurvey {
   modificationDate: string
 }
 
+export interface Commune {
+  codeInsee: string
+  nom: string
+  dep: string
+}
+
 export interface Placette {
   id: number
   label: string
@@ -161,6 +167,7 @@ export interface Placette {
   accessors: UserDisplay[]
   characteristics: object
   dsfCoCode: string | null
+  commune: Commune | null
 }
 
 export interface MapValue {

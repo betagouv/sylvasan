@@ -1,9 +1,12 @@
+from common.serializers import CommuneSerializer
 from rest_framework import serializers
 
 from surveys.models import Placette
 
 
 class SimplePlacetteSerializer(serializers.ModelSerializer):
+    commune = CommuneSerializer(read_only=True)
+
     class Meta:
         model = Placette
         fields = (
@@ -16,6 +19,7 @@ class SimplePlacetteSerializer(serializers.ModelSerializer):
             "accessors",
             "characteristics",
             "dsf_co_code",
+            "commune",
         )
 
     def get_fields(self):

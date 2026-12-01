@@ -26,4 +26,9 @@ class PlacetteListCreateAPIView(ListCreateAPIView):
 
     def get_queryset(self):
         survey = get_object_or_404(PlacetteSurvey.objects.active(), pk=self.kwargs["pk"])
-        return Placette.objects.active().filter(survey=survey).select_related("created_by", "pole").order_by("id")
+        return (
+            Placette.objects.active()
+            .filter(survey=survey)
+            .select_related("created_by", "pole", "commune")
+            .order_by("id")
+        )

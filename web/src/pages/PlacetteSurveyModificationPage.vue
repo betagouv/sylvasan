@@ -249,6 +249,9 @@ const placetteRows = computed(() =>
         lat: placette.lat,
         lon: placette.lon,
       },
+      placette.commune
+        ? `${placette.commune.codeInsee} - ${placette.commune.nom}`
+        : "",
       {
         component: DsfrButton,
         label: "Ouvrir",
@@ -268,6 +271,7 @@ const placetteHeaders = [
   { text: "Label" },
   { text: "Code CO" },
   { text: "Emplacement" },
+  { text: "Commune" },
   "",
 ]
 
