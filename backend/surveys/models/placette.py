@@ -32,6 +32,14 @@ class Placette(TimeStampable, Deactivable):
     dsf_type = models.CharField("type DSF", max_length=20, null=True, blank=True)
     # Code CO DSF issu de l'import : permet de rattacher la placette à un utilisateur dès sa première connexion.
     dsf_co_code = models.CharField("code CO DSF", max_length=50, null=True, blank=True, db_index=True)
+    commune = models.ForeignKey(
+        "common.Commune",
+        verbose_name="commune",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="placettes",
+    )
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         verbose_name="créateur",

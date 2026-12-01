@@ -4,8 +4,8 @@ const { lat, lon } = defineProps<{ lat: number; lon: number }>()
 function formatCoord(value: number): string {
   const str = String(value)
   const dot = str.indexOf(".")
-  if (dot === -1 || str.length - dot - 1 <= 4) return str
-  return str.slice(0, dot + 5) + "…"
+  if (dot === -1 || str.length - dot - 1 <= 3) return str
+  return str.slice(0, dot + 4) + "…"
 }
 </script>
 

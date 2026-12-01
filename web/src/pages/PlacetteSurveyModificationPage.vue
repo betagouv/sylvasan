@@ -131,6 +131,13 @@ function emptySchema(): SurveySchema {
 const schema = ref<SurveySchema>(emptySchema())
 const placetteSchema = ref<SurveySchema>(emptySchema())
 
+// Charge les entrées des vocabulaires du placette_schema une seule fois, dès que le schéma est disponible.
+watch(
+  () => placetteSchema.value,
+  (schema) => store.fetchVocabulariesForSchema(schema),
+  { immediate: true },
+)
+
 const pageTitleModalOpened = ref(false)
 
 const payload = computed(() => ({
@@ -242,6 +249,9 @@ const placetteRows = computed(() =>
         lat: placette.lat,
         lon: placette.lon,
       },
+      placette.commune
+        ? `${placette.commune.codeInsee} - ${placette.commune.nom}`
+        : "",
       {
         component: DsfrButton,
         label: "Ouvrir",
@@ -261,6 +271,7 @@ const placetteHeaders = [
   { text: "Label" },
   { text: "Code CO" },
   { text: "Emplacement" },
+  { text: "Commune" },
   "",
 ]
 

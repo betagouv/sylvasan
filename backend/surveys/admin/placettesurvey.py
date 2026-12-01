@@ -55,8 +55,9 @@ class PlacetteSurveyAdmin(admin.ModelAdmin):
 
 @admin.register(Placette)
 class PlacetteAdmin(admin.ModelAdmin):
-    list_display = ("label", "survey", "pole", "lat", "lon", "activity_icon")
+    list_display = ("label", "survey", "pole", "commune", "lat", "lon", "activity_icon")
     list_filter = ("is_active", "survey")
-    search_fields = ("label", "code")
+    search_fields = ("label", "code", "commune__code_insee", "commune__nom")
+    autocomplete_fields = ("commune",)
     filter_horizontal = ("accessors",)
     inlines: ClassVar = [PlacetteNodeInline]
