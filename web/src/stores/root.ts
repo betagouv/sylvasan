@@ -36,10 +36,17 @@ export const useRootStore = defineStore("root", () => {
     if (meData.value?.vocabularies) vocabularies.value = meData.value.vocabularies
   }
 
+  const fetchingVocabularyCodes = new Set<string>()
+
   const fetchVocabularyDetail = async (code: string) => {
-    if (vocabularyDetails.value[code]) return
-    const { data, response } = await useApiFetch(`/vocabularies/${code}/`).json()
-    if (response.value?.ok) vocabularyDetails.value[code] = data.value
+    if (vocabularyDetails.value[code] || fetchingVocabularyCodes.has(code)) return
+    fetchingVocabularyCodes.add(code)
+    try {
+      const { data, response } = await useApiFetch(`/vocabularies/${code}/`).json()
+      if (response.value?.ok) vocabularyDetails.value[code] = data.value
+    } finally {
+      fetchingVocabularyCodes.delete(code)
+    }
   }
 
   const fetchVocabulariesForSchema = (schema: SurveySchema | null | undefined) => {

@@ -216,10 +216,10 @@ class Command(BaseCommand):
             characteristics = {
                 "topo": r["topo"],
                 "expoliz": r["expoliz"],
-                "annee_plant": int(r["annee_plant"]) if r["annee_plant"] else None,
+                "annee_plant": int(r["annee_plant"]) if r["annee_plant"] not in (None, "") else None,
                 "code_essence": r["code_essence"],
                 "code_essence2": r["code_essence2"],
-                "long_lisiere": int(r["long_lisiere"]) if r["long_lisiere"] else None,
+                "long_lisiere": int(r["long_lisiere"]) if r["long_lisiere"] not in (None, "") else None,
             }
 
             if dry_run:
