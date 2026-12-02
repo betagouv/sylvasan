@@ -68,14 +68,14 @@ class GeoResponseSerializer(serializers.ModelSerializer):
             value = obj.data.get(field_id) if isinstance(obj.data, dict) else None
             if value is None or value == "":
                 continue
-            # TODO: Probablement on devrait whitelister certains types de champ pour
-            # éviter les champs images, objets, liste d'objets, etc, et garder seulement
-            # ceux lisibles avec la transformation `str`
             if isinstance(value, bool):
                 # str(True) → "True" (majuscule), on force la casse JSON
                 str_value = "true" if value else "false"
-            else:
+            elif isinstance(value, (str, int, float)):
                 str_value = str(value)
+            else:
+                # Objet, liste, image — non affichable simplement, on saute
+                continue
             item = {
                 "label": field_def.get("label", field_id),
                 "value": str_value,

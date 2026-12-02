@@ -633,6 +633,56 @@ class TestResponseGeoDisplayFields(APITestCase):
         self.assertEqual(display_fields[0]["value"], "2021")
 
     @authenticate
+    def test_valeur_booleen_serialisee_en_minuscule(self):
+        """
+        Un booléen True/False est sérialisé en "true"/"false" (casse JSON) et non "True"/"False"
+        """
+        self._membre()
+        survey = SurveyFactory(
+            organisation=self.org,
+            json_schema=self._schema({"id": "is_dead", "type": "boolean", "label": "Arbre mort ?"}),
+            display_fields=["is_dead"],
+        )
+        self._reponse(survey, {"is_dead": True})
+
+        response = self.client.get(GEO_URL, BBOX_PARIS)
+        display_fields = response.data[0]["display_fields"]
+        self.assertEqual(len(display_fields), 1)
+        self.assertEqual(display_fields[0]["value"], "true")
+
+    @authenticate
+    def test_valeur_objet_ignoree(self):
+        """
+        Un champ dont la valeur est un objet (dict) est ignoré — non affichable simplement
+        """
+        self._membre()
+        survey = SurveyFactory(
+            organisation=self.org,
+            json_schema=self._schema({"id": "localisation", "type": "object", "label": "Localisation"}),
+            display_fields=["localisation"],
+        )
+        self._reponse(survey, {"localisation": {"lat": 48.85, "lon": 2.35}})
+
+        response = self.client.get(GEO_URL, BBOX_PARIS)
+        self.assertEqual(response.data[0]["display_fields"], [])
+
+    @authenticate
+    def test_valeur_liste_ignoree(self):
+        """
+        Un champ dont la valeur est une liste est ignoré — non affichable simplement
+        """
+        self._membre()
+        survey = SurveyFactory(
+            organisation=self.org,
+            json_schema=self._schema({"id": "photos", "type": "array", "label": "Photos"}),
+            display_fields=["photos"],
+        )
+        self._reponse(survey, {"photos": ["img1.jpg", "img2.jpg"]})
+
+        response = self.client.get(GEO_URL, BBOX_PARIS)
+        self.assertEqual(response.data[0]["display_fields"], [])
+
+    @authenticate
     def test_plusieurs_champs_retournes_dans_lordre_de_display_fields(self):
         """
         Plusieurs display_fields sont retournés dans l'ordre défini sur l'enquête,
