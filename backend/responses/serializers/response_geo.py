@@ -71,9 +71,14 @@ class GeoResponseSerializer(serializers.ModelSerializer):
             # TODO: Probablement on devrait whitelister certains types de champ pour
             # éviter les champs images, objets, liste d'objets, etc, et garder seulement
             # ceux lisibles avec la transformation `str`
+            if isinstance(value, bool):
+                # str(True) → "True" (majuscule), on force la casse JSON
+                str_value = "true" if value else "false"
+            else:
+                str_value = str(value)
             item = {
                 "label": field_def.get("label", field_id),
-                "value": str(value),  # TODO: gérer les autres champs (lat-lon, objet, etc)
+                "value": str_value,
             }
             if vocabulary := field_def.get("vocabulary"):
                 item["vocabulary"] = vocabulary

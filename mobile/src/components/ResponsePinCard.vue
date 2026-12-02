@@ -107,7 +107,7 @@ const canAddFollowUp = useCanAddFollowUp(survey)
       v-if="pin.displayFields.length > 0"
       class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm mb-4 pl-0!"
     >
-      <template v-for="field in pin.displayFields" :key="field.label">
+      <template v-for="(field, index) in pin.displayFields" :key="index">
         <dt class="text-stone-500 whitespace-nowrap">{{ field.label }}</dt>
         <dd class="text-stone-800 font-medium mb-0!">
           {{ resolveFieldValue(field) }}

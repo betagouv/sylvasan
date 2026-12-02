@@ -127,7 +127,8 @@ function pinToFeature(pin: PinData, currentUserId: number | undefined) {
       displayFields:
         pin.displayFields.length > 0 ? JSON.stringify(pin.displayFields) : null,
       // Couleur du dernier suivi pour l'indicateur visuel sur le pin
-      latestFollowUpColor: latestFollowUp?.survey?.actionColor ?? null,
+      // || null pour exclure les chaînes vides (actionColor non configuré)
+      latestFollowUpColor: latestFollowUp?.survey?.actionColor || null,
     },
   }
 }
@@ -275,15 +276,26 @@ export function useGeoPins(
         selectedPin.value?.responseId === pin.responseId ? null : pin
     })
 
+    // Click sur le point coloré du suivi — même comportement que le pin
+    mapInstance.on("click", LAYER_FOLLOWUP_DOT, (e) => {
+      const feature = e.features?.[0]
+      if (!feature?.properties) return
+      const pin = pinFromProperties(
+        feature.properties as Record<string, unknown>,
+      )
+      selectedPin.value =
+        selectedPin.value?.responseId === pin.responseId ? null : pin
+    })
+
     // Click dans un endroit vide sur la carte
     mapInstance.on("click", (e) => {
       const hits = mapInstance.queryRenderedFeatures(e.point, {
-        layers: [LAYER_CLUSTERS, LAYER_UNCLUSTERED],
+        layers: [LAYER_CLUSTERS, LAYER_UNCLUSTERED, LAYER_FOLLOWUP_DOT],
       })
       if (hits.length === 0) selectedPin.value = null
     })
 
-    for (const layer of [LAYER_CLUSTERS, LAYER_UNCLUSTERED]) {
+    for (const layer of [LAYER_CLUSTERS, LAYER_UNCLUSTERED, LAYER_FOLLOWUP_DOT]) {
       mapInstance.on("mouseenter", layer, () => {
         mapInstance.getCanvas().style.cursor = "pointer"
       })
