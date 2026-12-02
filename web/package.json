@@ -12,7 +12,7 @@
   "dependencies": {
     "@gouvfr/dsfr": "^1.15.4",
     "@gouvfr/dsfr-chart": "^2.1.1",
-    "@gouvminint/vue-dsfr": "^8.21.0",
+    "@gouvminint/vue-dsfr": "^9.0.0",
     "@sentry/vue": "^11.17.0",
     "@tailwindcss/vite": "^4.3.5",
     "@vue/devtools-api": "^8.2.1",
