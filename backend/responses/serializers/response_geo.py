@@ -29,6 +29,7 @@ class GeoResponseSerializer(serializers.ModelSerializer):
     survey_title = serializers.SerializerMethodField()
     respondant = UserDisplaySerializer(read_only=True)
     follow_ups = GeoFollowUpSerializer(many=True, source="follow_up_responses", read_only=True)
+    display_fields = serializers.SerializerMethodField()
 
     class Meta:
         model = Response
@@ -42,6 +43,7 @@ class GeoResponseSerializer(serializers.ModelSerializer):
             "lon",
             "respondant",
             "follow_ups",
+            "display_fields",
         )
 
     def get_lat(self, obj):
@@ -52,3 +54,28 @@ class GeoResponseSerializer(serializers.ModelSerializer):
 
     def get_survey_title(self, obj):
         return obj.survey.title if obj.survey else None
+
+    def get_display_fields(self, obj) -> list:
+        survey = obj.survey
+        if not survey or not survey.display_fields or not isinstance(survey.json_schema, dict):
+            return []
+        fields_by_id = {f["id"]: f for f in survey.json_schema.get("fields", []) if isinstance(f, dict) and "id" in f}
+        result = []
+        for field_id in survey.display_fields:
+            field_def = fields_by_id.get(field_id)
+            if not field_def:
+                continue
+            value = obj.data.get(field_id) if isinstance(obj.data, dict) else None
+            if value is None or value == "":
+                continue
+            # TODO: Probablement on devrait whitelister certains types de champ pour
+            # éviter les champs images, objets, liste d'objets, etc, et garder seulement
+            # ceux lisibles avec la transformation `str`
+            item = {
+                "label": field_def.get("label", field_id),
+                "value": str(value),  # TODO: gérer les autres champs (lat-lon, objet, etc)
+            }
+            if vocabulary := field_def.get("vocabulary"):
+                item["vocabulary"] = vocabulary
+            result.append(item)
+        return result

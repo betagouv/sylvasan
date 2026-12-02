@@ -3,7 +3,7 @@ import type { Ref, ShallowRef } from "vue"
 import * as maplibregl from "maplibre-gl"
 import { useApiFetch } from "../utils/data-fetching"
 import { useAuthStore } from "../stores/auth"
-import type { GeoFollowUp, ResponseGeo } from "@shared-types/response"
+import type { DisplayField, GeoFollowUp, ResponseGeo } from "@shared-types/response"
 import type { PinData } from "./useMapPins"
 
 export interface GeoFilters {
@@ -92,6 +92,7 @@ function toPin(r: ResponseGeo): PinData {
     status: r.status,
     respondant: r.respondant,
     followUps: r.followUps ?? [],
+    displayFields: r.displayFields ?? [],
   }
 }
 
@@ -123,6 +124,8 @@ function pinToFeature(pin: PinData, currentUserId: number | undefined) {
         pin.respondant != null ? JSON.stringify(pin.respondant) : null,
       followUps:
         pin.followUps.length > 0 ? JSON.stringify(pin.followUps) : null,
+      displayFields:
+        pin.displayFields.length > 0 ? JSON.stringify(pin.displayFields) : null,
       // Couleur du dernier suivi pour l'indicateur visuel sur le pin
       latestFollowUpColor: latestFollowUp?.survey?.actionColor ?? null,
     },
@@ -144,6 +147,9 @@ function pinFromProperties(props: Record<string, unknown>): PinData {
       : null,
     followUps: props.followUps
       ? (JSON.parse(props.followUps as string) as GeoFollowUp[])
+      : [],
+    displayFields: props.displayFields
+      ? (JSON.parse(props.displayFields as string) as DisplayField[])
       : [],
   }
 }

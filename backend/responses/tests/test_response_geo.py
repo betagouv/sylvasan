@@ -444,3 +444,214 @@ class TestResponseGeoFiltres(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(len(response.data), 1)
         self.assertEqual(response.data[0]["id"], ma_reponse.id)
+
+
+class TestResponseGeoDisplayFields(APITestCase):
+    """Tests de la sérialisation des champs à mettre en avant (display_fields)."""
+
+    def setUp(self):
+        self.org = OrganisationFactory()
+
+    def _membre(self):
+        MembershipFactory(user=authenticate.user, organisation=self.org, membership_type=MembershipType.ADMIN)
+
+    def _schema(self, *champs):
+        return {"version": "1.0", "fields": list(champs)}
+
+    def _reponse(self, survey, data):
+        """Crée une réponse géolocalisée avec des données spécifiques.
+
+        On passe `data` à la factory (plutôt que via save(update_fields=["data"]))
+        pour éviter que _populate_geolocation ne soit déclenchée et n'efface le
+        point géographique positionné juste après.
+        """
+        r = ResponseFactory(survey=survey, data=data)
+        r.geolocation_point = POINT_PARIS
+        r.save(update_fields=["geolocation_point"])
+        return r
+
+    @authenticate
+    def test_display_fields_vide_si_non_configure_sur_enquete(self):
+        """
+        display_fields est une liste vide si l'enquête n'a pas de display_fields configurés
+        """
+        self._membre()
+        survey = SurveyFactory(
+            organisation=self.org,
+            json_schema=self._schema({"id": "arbre_id", "type": "string", "label": "Identifiant arbre"}),
+        )
+        self._reponse(survey, {"arbre_id": "A001"})
+
+        response = self.client.get(GEO_URL, BBOX_PARIS)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data[0]["display_fields"], [])
+
+    @authenticate
+    def test_champ_texte_sans_vocabulaire(self):
+        """
+        Un display_field sans vocabulaire retourne label + value, sans clé vocabulary
+        """
+        self._membre()
+        survey = SurveyFactory(
+            organisation=self.org,
+            json_schema=self._schema({"id": "arbre_id", "type": "string", "label": "Identifiant arbre"}),
+            display_fields=["arbre_id"],
+        )
+        self._reponse(survey, {"arbre_id": "A-5512"})
+
+        response = self.client.get(GEO_URL, BBOX_PARIS)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        display_fields = response.data[0]["display_fields"]
+        self.assertEqual(len(display_fields), 1)
+        self.assertEqual(display_fields[0]["label"], "Identifiant arbre")
+        self.assertEqual(display_fields[0]["value"], "A-5512")
+        self.assertNotIn("vocabulary", display_fields[0])
+
+    @authenticate
+    def test_champ_avec_vocabulaire_retourne_code_brut_et_cle_vocabulary(self):
+        """
+        Un display_field lié à un vocabulaire retourne le code brut dans value
+        et la clé vocabulary pour que le client mobile puisse résoudre le label
+        """
+        self._membre()
+        survey = SurveyFactory(
+            organisation=self.org,
+            json_schema=self._schema({"id": "essence", "type": "string", "label": "Essence", "vocabulary": "ESSDSF"}),
+            display_fields=["essence"],
+        )
+        self._reponse(survey, {"essence": "871"})
+
+        response = self.client.get(GEO_URL, BBOX_PARIS)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        display_fields = response.data[0]["display_fields"]
+        self.assertEqual(len(display_fields), 1)
+        self.assertEqual(display_fields[0]["label"], "Essence")
+        self.assertEqual(display_fields[0]["value"], "871")
+        self.assertEqual(display_fields[0]["vocabulary"], "ESSDSF")
+
+    @authenticate
+    def test_champ_absent_des_donnees_est_ignore(self):
+        """
+        Un display_field dont la valeur est absente de response.data est ignoré
+        """
+        self._membre()
+        survey = SurveyFactory(
+            organisation=self.org,
+            json_schema=self._schema(
+                {"id": "arbre_id", "type": "string", "label": "Identifiant arbre"},
+                {"id": "essence", "type": "string", "label": "Essence"},
+            ),
+            display_fields=["arbre_id", "essence"],
+        )
+        self._reponse(survey, {"arbre_id": "A001"})  # essence absent
+
+        response = self.client.get(GEO_URL, BBOX_PARIS)
+        display_fields = response.data[0]["display_fields"]
+        self.assertEqual(len(display_fields), 1)
+        self.assertEqual(display_fields[0]["label"], "Identifiant arbre")
+
+    @authenticate
+    def test_champ_avec_valeur_none_est_ignore(self):
+        """
+        Un display_field dont la valeur est None est ignoré
+        """
+        self._membre()
+        survey = SurveyFactory(
+            organisation=self.org,
+            json_schema=self._schema({"id": "arbre_id", "type": "string", "label": "Identifiant arbre"}),
+            display_fields=["arbre_id"],
+        )
+        self._reponse(survey, {"arbre_id": None})
+
+        response = self.client.get(GEO_URL, BBOX_PARIS)
+        self.assertEqual(response.data[0]["display_fields"], [])
+
+    @authenticate
+    def test_champ_avec_chaine_vide_est_ignore(self):
+        """
+        Un display_field dont la valeur est une chaîne vide est ignoré
+        """
+        self._membre()
+        survey = SurveyFactory(
+            organisation=self.org,
+            json_schema=self._schema({"id": "arbre_id", "type": "string", "label": "Identifiant arbre"}),
+            display_fields=["arbre_id"],
+        )
+        self._reponse(survey, {"arbre_id": ""})
+
+        response = self.client.get(GEO_URL, BBOX_PARIS)
+        self.assertEqual(response.data[0]["display_fields"], [])
+
+    @authenticate
+    def test_champ_inconnu_dans_le_schema_est_ignore(self):
+        """
+        Un identifiant dans display_fields absent de json_schema.fields est ignoré
+        """
+        self._membre()
+        survey = SurveyFactory(
+            organisation=self.org,
+            json_schema=self._schema({"id": "arbre_id", "type": "string", "label": "Identifiant arbre"}),
+            display_fields=["champ_inexistant"],
+        )
+        self._reponse(survey, {"arbre_id": "A001"})
+
+        response = self.client.get(GEO_URL, BBOX_PARIS)
+        self.assertEqual(response.data[0]["display_fields"], [])
+
+    @authenticate
+    def test_enquete_sans_json_schema_retourne_liste_vide(self):
+        """
+        display_fields est vide si l'enquête n'a pas de json_schema
+        """
+        self._membre()
+        survey = SurveyFactory(
+            organisation=self.org,
+            json_schema=None,
+            display_fields=["arbre_id"],
+        )
+        self._reponse(survey, {"arbre_id": "A001"})
+
+        response = self.client.get(GEO_URL, BBOX_PARIS)
+        self.assertEqual(response.data[0]["display_fields"], [])
+
+    @authenticate
+    def test_valeur_numerique_convertie_en_chaine(self):
+        """
+        Une valeur numérique dans response.data est convertie en chaîne dans value
+        """
+        self._membre()
+        survey = SurveyFactory(
+            organisation=self.org,
+            json_schema=self._schema({"id": "annee_plant", "type": "number", "label": "Année de plantation"}),
+            display_fields=["annee_plant"],
+        )
+        self._reponse(survey, {"annee_plant": 2021})
+
+        response = self.client.get(GEO_URL, BBOX_PARIS)
+        display_fields = response.data[0]["display_fields"]
+        self.assertEqual(len(display_fields), 1)
+        self.assertEqual(display_fields[0]["value"], "2021")
+
+    @authenticate
+    def test_plusieurs_champs_retournes_dans_lordre_de_display_fields(self):
+        """
+        Plusieurs display_fields sont retournés dans l'ordre défini sur l'enquête,
+        indépendamment de l'ordre dans json_schema.fields
+        """
+        self._membre()
+        survey = SurveyFactory(
+            organisation=self.org,
+            json_schema=self._schema(
+                {"id": "arbre_id", "type": "string", "label": "Identifiant arbre"},
+                {"id": "essence", "type": "string", "label": "Essence", "vocabulary": "ESSDSF"},
+                {"id": "annee_plant", "type": "number", "label": "Année de plantation"},
+            ),
+            display_fields=["annee_plant", "arbre_id"],
+        )
+        self._reponse(survey, {"arbre_id": "A001", "essence": "871", "annee_plant": 2021})
+
+        response = self.client.get(GEO_URL, BBOX_PARIS)
+        display_fields = response.data[0]["display_fields"]
+        self.assertEqual(len(display_fields), 2)
+        self.assertEqual(display_fields[0]["label"], "Année de plantation")
+        self.assertEqual(display_fields[1]["label"], "Identifiant arbre")

@@ -53,6 +53,13 @@ export interface GeoFollowUp {
   respondant: UserDisplay | null
 }
 
+// Correspond à GeoResponseSerializer.get_display_fields
+export interface DisplayField {
+  label: string
+  value: string
+  vocabulary?: string
+}
+
 // Correspond à GeoResponseSerializer
 export interface ResponseGeo {
   id: number
@@ -64,6 +71,7 @@ export interface ResponseGeo {
   lon: number
   respondant: UserDisplay | null
   followUps: GeoFollowUp[]
+  displayFields: DisplayField[]
 }
 
 // Correspond à ResponseDisplaySerializer
