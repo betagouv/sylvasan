@@ -18,3 +18,14 @@ class SurveyFollowUpInline(admin.TabularInline):
 class SurveyAdmin(SimpleHistoryAdmin):
     list_display = ("title", "organisation", "pole", "created_by", "creation_date", "activity_icon", "is_published")
     inlines: ClassVar = [SurveyFollowUpInline]
+    fields = (
+        "title",
+        "organisation",
+        "pole",
+        "created_by",
+        "survey_type",
+        "campaign",
+        "is_published",
+        "json_schema",
+        "display_fields",
+    )

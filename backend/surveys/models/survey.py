@@ -1,4 +1,5 @@
 from django.contrib.auth import get_user_model
+from django.contrib.postgres.fields import ArrayField
 from django.core.exceptions import ValidationError
 from django.db import models
 
@@ -38,6 +39,13 @@ class Survey(TimeStampable, Deactivable, Historisable):
     survey_type = models.CharField(choices=SurveyType, default=SurveyType.SELF_CONTAINED)
 
     campaign = models.ForeignKey(Campaign, verbose_name="campagne", on_delete=models.SET_NULL, null=True, blank=True)
+
+    display_fields = ArrayField(
+        models.CharField(max_length=100),
+        verbose_name="champs à mettre en avant",
+        default=list,
+        blank=True,
+    )
 
     def __str__(self):
         return self.title
