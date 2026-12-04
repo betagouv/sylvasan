@@ -127,7 +127,8 @@ const headers = [
 const updateQuery = (newQuery: Record<string, string | number>) =>
   router.push({ query: { ...route.query, ...newQuery } })
 const updatePage = (newPage: number) => updateQuery({ page: newPage + 1 })
-const updateSearch = () => updateQuery({ recherche: String(searchTerm.value), page: 1 })
+const updateSearch = () =>
+  updateQuery({ recherche: String(searchTerm.value), page: 1 })
 const clearSearchIfEmpty = () => {
   if (!searchTerm.value) updateSearch()
 }
@@ -135,7 +136,7 @@ const clearSearchIfEmpty = () => {
 watch(
   () => route.query,
   (query) => {
-    searchTerm.value = toSearchTerm(query.recherche)
+    searchTerm.value = query.recherche || ""
     execute()
   },
 )
@@ -235,7 +236,11 @@ watch(
         </div>
         <p v-else-if="!placettesCount">
           <v-icon name="ri-information-line" scale="1.2" />
-          {{ searchTerm ? "Aucune placette trouvée" : "Aucune placette n'est assignée à cette enquête" }}
+          {{
+            searchTerm
+              ? "Aucune placette trouvée"
+              : "Aucune placette n'est assignée à cette enquête"
+          }}
         </p>
         <template v-else>
           <DsfrTable :rows="rows" :headers="headers" />
