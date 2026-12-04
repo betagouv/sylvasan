@@ -277,7 +277,10 @@ const placetteHeaders = [
   "",
 ]
 
-const search = () => executePlacettes()
+const search = () => {
+  placettePage.value = 1
+  executePlacettes()
+}
 const clearSearchIfEmpty = () => {
   if (!placetteSearchTerm.value) search()
 }
@@ -441,7 +444,11 @@ watch(placettePage, () => executePlacettes())
                   class="fr-text--sm text-stone-500"
                   v-if="!isFetchingPlacettes && !placettesCount"
                 >
-                  Aucune placette trouvée
+                  {{
+                    placetteSearchTerm
+                      ? "Aucune placette trouvée"
+                      : "Aucune placette assignée à cette enquête"
+                  }}
                 </p>
               </div>
               <div v-if="isFetchingPlacettes" class="flex justify-center my-20">

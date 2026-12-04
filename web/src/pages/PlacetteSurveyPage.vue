@@ -127,14 +127,17 @@ const headers = [
 const updateQuery = (newQuery: Record<string, string | number>) =>
   router.push({ query: { ...route.query, ...newQuery } })
 const updatePage = (newPage: number) => updateQuery({ page: newPage + 1 })
-const updateSearch = () => updateQuery({ recherche: String(searchTerm.value) })
+const updateSearch = () => updateQuery({ recherche: String(searchTerm.value), page: 1 })
 const clearSearchIfEmpty = () => {
   if (!searchTerm.value) updateSearch()
 }
 
 watch(
   () => route.query,
-  () => execute(),
+  (query) => {
+    searchTerm.value = toSearchTerm(query.recherche)
+    execute()
+  },
 )
 
 // Charge les entrées des vocabulaires du placette_schema une seule fois, dès que le survey est disponible.
@@ -220,21 +223,21 @@ watch(
           Placettes
         </h2>
 
+        <div class="mb-6 max-w-lg">
+          <DsfrSearchBar
+            @search="updateSearch"
+            v-model="searchTerm"
+            @update:modelValue="clearSearchIfEmpty"
+          />
+        </div>
         <div v-if="isFetchingPlacettes" class="flex justify-center my-20">
           <ProgressSpinner />
         </div>
         <p v-else-if="!placettesCount">
           <v-icon name="ri-information-line" scale="1.2" />
-          Aucune placette n'est assignée à cette enquête
+          {{ searchTerm ? "Aucune placette trouvée" : "Aucune placette n'est assignée à cette enquête" }}
         </p>
         <template v-else>
-          <div class="mb-6 max-w-lg">
-            <DsfrSearchBar
-              @search="updateSearch"
-              v-model="searchTerm"
-              @update:modelValue="clearSearchIfEmpty"
-            />
-          </div>
           <DsfrTable :rows="rows" :headers="headers" />
           <div class="flex" v-if="totalPages > 1">
             <DsfrPagination
