@@ -210,6 +210,7 @@ const createOrUpdateSurvey = async () => {
 // Placettes
 const placettePage = ref(1)
 const placetteLimit = ref(10)
+const placetteSearchTerm = ref("")
 const placetteOffset = computed(
   () => (placettePage.value - 1) * placetteLimit.value,
 )
@@ -219,6 +220,7 @@ const placettesUrl = computed(() => {
   const params = new URLSearchParams()
   params.set("limit", String(placetteLimit.value))
   params.set("offset", String(placetteOffset.value))
+  params.set("search", String(placetteSearchTerm.value))
   return `placette-surveys/${existingSurveyId.value}/placettes/?${params.toString()}`
 })
 
@@ -274,6 +276,14 @@ const placetteHeaders = [
   { text: "Commune" },
   "",
 ]
+
+const search = () => {
+  placettePage.value = 1
+  executePlacettes()
+}
+const clearSearchIfEmpty = () => {
+  if (!placetteSearchTerm.value) search()
+}
 
 const updatePlacettePage = (newPage: number) => {
   placettePage.value = newPage + 1
@@ -415,17 +425,36 @@ watch(placettePage, () => executePlacettes())
               </p>
             </div>
             <template v-else>
+              <div class="flex">
+                <div class="mb-6 w-lg">
+                  <DsfrSearchBar
+                    @search="search"
+                    v-model="placetteSearchTerm"
+                    @update:modelValue="clearSearchIfEmpty"
+                  />
+                </div>
+                <div class="grow"></div>
+                <p
+                  class="fr-text--sm text-stone-500"
+                  v-if="!isFetchingPlacettes && placettesCount"
+                >
+                  {{ placettesCount }} placettes
+                </p>
+                <p
+                  class="fr-text--sm text-stone-500"
+                  v-if="!isFetchingPlacettes && !placettesCount"
+                >
+                  {{
+                    placetteSearchTerm
+                      ? "Aucune placette trouvée"
+                      : "Aucune placette assignée à cette enquête"
+                  }}
+                </p>
+              </div>
               <div v-if="isFetchingPlacettes" class="flex justify-center my-20">
                 <ProgressSpinner />
               </div>
-              <p v-else-if="!placettesCount">
-                <v-icon name="ri-information-line" scale="1.2" />
-                Aucune placette n'est assignée à cette enquête.
-              </p>
               <template v-else>
-                <p class="fr-text--sm text-stone-500">
-                  {{ placettesCount }} placettes liées à cette enquête
-                </p>
                 <DsfrTable :rows="placetteRows" :headers="placetteHeaders" />
                 <div class="flex" v-if="placetteTotalPages > 1">
                   <DsfrPagination
@@ -464,7 +493,9 @@ watch(placettePage, () => executePlacettes())
 .fr-sidemenu {
   padding-right: 0;
 }
-
+.fr-table {
+  margin-top: 0;
+}
 .fr-table :deep(table) {
   @apply table!;
 }

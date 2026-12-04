@@ -6,7 +6,8 @@
     "title": "Enquête",
     "defaultQueryParams": {
       "page": 1,
-      "limit": 10
+      "limit": 10,
+      "recherche": ""
     }
   }
 }
@@ -62,11 +63,13 @@ const { data: survey, isFetching } = useApiFetch(
 const page = computed(() => parseInt(route.query.page as string))
 const limit = computed(() => parseInt(route.query.limit as string))
 const offset = computed(() => (page.value - 1) * limit.value)
+const searchTerm = ref(route.query.recherche || "")
 
 const placettesUrl = computed(() => {
   const params = new URLSearchParams()
   params.set("limit", String(limit.value))
   params.set("offset", String(offset.value))
+  params.set("search", String(searchTerm.value))
   return `placette-surveys/${route.params.id}/placettes/?${params.toString()}`
 })
 
@@ -124,8 +127,19 @@ const headers = [
 const updateQuery = (newQuery: Record<string, string | number>) =>
   router.push({ query: { ...route.query, ...newQuery } })
 const updatePage = (newPage: number) => updateQuery({ page: newPage + 1 })
+const updateSearch = () =>
+  updateQuery({ recherche: String(searchTerm.value), page: 1 })
+const clearSearchIfEmpty = () => {
+  if (!searchTerm.value) updateSearch()
+}
 
-watch([page, limit], () => execute())
+watch(
+  () => route.query,
+  (query) => {
+    searchTerm.value = query.recherche || ""
+    execute()
+  },
+)
 
 // Charge les entrées des vocabulaires du placette_schema une seule fois, dès que le survey est disponible.
 watch(
@@ -210,12 +224,23 @@ watch(
           Placettes
         </h2>
 
+        <div class="mb-6 max-w-lg">
+          <DsfrSearchBar
+            @search="updateSearch"
+            v-model="searchTerm"
+            @update:modelValue="clearSearchIfEmpty"
+          />
+        </div>
         <div v-if="isFetchingPlacettes" class="flex justify-center my-20">
           <ProgressSpinner />
         </div>
         <p v-else-if="!placettesCount">
           <v-icon name="ri-information-line" scale="1.2" />
-          Aucune placette n'est assignée à cette enquête
+          {{
+            searchTerm
+              ? "Aucune placette trouvée"
+              : "Aucune placette n'est assignée à cette enquête"
+          }}
         </p>
         <template v-else>
           <DsfrTable :rows="rows" :headers="headers" />

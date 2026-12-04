@@ -4,6 +4,7 @@ from typing import ClassVar
 
 from django.shortcuts import get_object_or_404
 
+from rest_framework import filters
 from rest_framework.generics import ListCreateAPIView
 from rest_framework.pagination import LimitOffsetPagination
 
@@ -23,6 +24,13 @@ class PlacetteListCreateAPIView(ListCreateAPIView):
     serializer_class = SimplePlacetteSerializer
     permission_classes: ClassVar[list] = [IsStaff]
     pagination_class = PlacettePagination
+    filter_backends: ClassVar[list] = [
+        filters.UnaccentedSearchFilter,
+    ]
+    search_fields = (
+        "code",
+        "label",
+    )
 
     def get_queryset(self):
         survey = get_object_or_404(PlacetteSurvey.objects.active(), pk=self.kwargs["pk"])
