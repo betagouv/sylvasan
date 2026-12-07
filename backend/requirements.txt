@@ -34,5 +34,5 @@ ruff==0.17.4
 s3transfer==0.19.3
 sentry-sdk==3.0.0
 six==1.17.0
-sqlparse==0.6.0
+sqlparse==0.6.1
 urllib3==2.8.0
