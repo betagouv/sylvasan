@@ -5,7 +5,9 @@ from organisations.factories import OrganisationFactory, PoleFactory
 from rest_framework import status
 from rest_framework.test import APITestCase
 
-from surveys.factories import PlacetteSurveyFactory
+from surveys.factories import PlacetteFactory, PlacetteSurveyFactory
+
+MOBILE_URL = reverse("mobile_placette_survey_list")
 
 
 def _url(pk):
@@ -116,3 +118,95 @@ class TestDeletePlacetteSurvey(APITestCase):
         survey = PlacetteSurveyFactory()
         response = self.client.delete(_url(survey.pk))
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+
+class TestMobilePlacetteSurveyListPermissions(APITestCase):
+    def test_non_authentifie_recoit_401(self):
+        response = self.client.get(MOBILE_URL)
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    @authenticate
+    def test_utilisateur_authentifie_peut_acceder(self):
+        response = self.client.get(MOBILE_URL)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+
+class TestMobilePlacetteSurveyListFiltrage(APITestCase):
+    @authenticate
+    def test_retourne_uniquement_les_enquetes_avec_placette_accessible(self):
+        survey_accessible = PlacetteSurveyFactory(is_published=True)
+        survey_non_accessible = PlacetteSurveyFactory(is_published=True)
+        placette = PlacetteFactory(survey=survey_accessible)
+        placette.accessors.add(authenticate.user)
+
+        response = self.client.get(MOBILE_URL)
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        ids = [item["id"] for item in response.data]
+        self.assertIn(survey_accessible.id, ids)
+        self.assertNotIn(survey_non_accessible.id, ids)
+
+    @authenticate
+    def test_exclut_les_enquetes_non_publiees(self):
+        survey = PlacetteSurveyFactory(is_published=False)
+        placette = PlacetteFactory(survey=survey)
+        placette.accessors.add(authenticate.user)
+
+        response = self.client.get(MOBILE_URL)
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data, [])
+
+    @authenticate
+    def test_exclut_les_enquetes_inactives(self):
+        survey = PlacetteSurveyFactory(is_published=True, is_active=False)
+        placette = PlacetteFactory(survey=survey)
+        placette.accessors.add(authenticate.user)
+
+        response = self.client.get(MOBILE_URL)
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data, [])
+
+    @authenticate
+    def test_pas_de_doublons_si_plusieurs_placettes_accessibles(self):
+        survey = PlacetteSurveyFactory(is_published=True)
+        for _ in range(3):
+            p = PlacetteFactory(survey=survey)
+            p.accessors.add(authenticate.user)
+
+        response = self.client.get(MOBILE_URL)
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data), 1)
+
+    @authenticate
+    def test_liste_vide_sans_placettes_accessibles(self):
+        PlacetteSurveyFactory(is_published=True)
+
+        response = self.client.get(MOBILE_URL)
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data, [])
+
+
+class TestMobilePlacetteSurveyListContenu(APITestCase):
+    @authenticate
+    def test_payload_contient_champs_attendus(self):
+        org = OrganisationFactory()
+        pole = PoleFactory(organisation=org)
+        survey = PlacetteSurveyFactory(organisation=org, pole=pole, title="RPP mobile", is_published=True)
+        placette = PlacetteFactory(survey=survey)
+        placette.accessors.add(authenticate.user)
+
+        response = self.client.get(MOBILE_URL)
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        item = response.data[0]
+        self.assertEqual(item["id"], survey.id)
+        self.assertEqual(item["title"], "RPP mobile")
+        self.assertEqual(item["organisation"]["id"], org.id)
+        self.assertEqual(item["pole"]["id"], pole.id)
+        self.assertTrue(item["is_published"])
+        self.assertIn("json_schema", item)
+        self.assertIn("placette_schema", item)

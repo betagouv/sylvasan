@@ -33,6 +33,11 @@ urlpatterns = [
         name="follow_up_retrieve_update_destroy",
     ),
     path("api/mobile/surveys/", views.SurveyResponderListAPIView.as_view(), name="survey_responder_retrieve"),
+    path(
+        "api/mobile/placette-surveys/",
+        views.PlacetteSurveyMobileListAPIView.as_view(),
+        name="mobile_placette_survey_list",
+    ),
     path("api/admin/vocabularies/", views.VocabularySetListView.as_view(), name="vocabulary_set_list"),
     path(
         "api/admin/vocabularies/<int:pk>/", views.VocabularySetRetrieveView.as_view(), name="vocabulary_retrieve_view"

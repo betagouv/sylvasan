@@ -16,7 +16,14 @@ import SurveyCard from "./SurveyCard.vue"
 const emit = defineEmits<{ select: [id: number] }>()
 
 const surveysStore = useSurveysStore()
-const { surveys } = storeToRefs(surveysStore)
+const { surveys, placetteSurveys } = storeToRefs(surveysStore)
+
+const allSurveys = computed(() =>
+  [
+    ...surveys.value.map((s) => ({ ...s, kind: "survey" as const })),
+    ...placetteSurveys.value.map((s) => ({ ...s, kind: "placette" as const })),
+  ].sort((a, b) => b.creationDate.localeCompare(a.creationDate)),
+)
 
 const syncStore = useSyncStore()
 const { syncedAt, syncing } = storeToRefs(syncStore)
@@ -68,7 +75,7 @@ const syncedAtLabel = computed(() => {
       <div class="grid grid-cols-2 gap-2! text-left">
         <SurveyCard
           :survey="survey"
-          v-for="survey in surveys"
+          v-for="survey in allSurveys"
           :key="survey.id"
           @select="emit('select', survey.id)"
         />

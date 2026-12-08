@@ -120,6 +120,7 @@ export interface Survey {
   surveyType: string
   followUps: SurveyFollowUp[]
   isPublished?: boolean
+  creationDate: string
 }
 
 export interface VocabularyEntry {
@@ -140,12 +141,11 @@ export interface VocabularySet {
 export interface PlacetteSurvey {
   id: number
   title: string
-  organisation: number | null
-  pole: number | null
-  organisationName?: string | null
-  poleName?: string | null
+  organisation: Organisation | null
+  pole: Pole | null
   isPublished: boolean
-  isActive: boolean
+  jsonSchema: SurveySchema
+  placetteSchema: SurveySchema
   dsfDispositifId: number | null
   creationDate: string
   modificationDate: string
