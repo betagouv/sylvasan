@@ -6,6 +6,7 @@ from organisations.serializers import OrganisationSerializer, PoleSerializer
 from rest_framework import serializers
 
 from surveys.models import PlacetteSurvey
+from surveys.serializers.placette import PlacetteMobileSerializer
 
 
 class PlacetteSurveySerializer(serializers.ModelSerializer):
@@ -63,3 +64,32 @@ class FullPlacetteSurveySerializer(serializers.ModelSerializer):
             "creation_date",
             "modification_date",
         )
+
+
+class PlacetteSurveyMobileSerializer(serializers.ModelSerializer):
+    """Enquête placette avec les placettes accessibles à l'utilisateur, pour le cache mobile hors-ligne."""
+
+    organisation = OrganisationSerializer(read_only=True)
+    pole = PoleSerializer(allow_null=True, read_only=True)
+    placettes = serializers.SerializerMethodField()
+
+    def get_placettes(self, obj):
+        user = self.context["request"].user
+        qs = obj.placettes.filter(accessors=user).select_related("commune")
+        return PlacetteMobileSerializer(qs, many=True).data
+
+    class Meta:
+        model = PlacetteSurvey
+        fields = (
+            "id",
+            "organisation",
+            "pole",
+            "title",
+            "json_schema",
+            "placette_schema",
+            "dsf_dispositif_id",
+            "creation_date",
+            "modification_date",
+            "placettes",
+        )
+        read_only_fields = fields

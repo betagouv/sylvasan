@@ -12,6 +12,8 @@ import SettingsPage from "../pages/SettingsPage.vue"
 import MapDownloadPage from "../pages/MapDownloadPage.vue"
 import MapPreviewPage from "../pages/MapPreviewPage.vue"
 import ResponseSummaryPage from "../pages/ResponseSummaryPage.vue"
+import PlacetteListPage from "../pages/PlacetteListPage/index.vue"
+import PlacetteSurveyPage from "../pages/PlacetteSurveyPage.vue"
 
 const routes: Array<RouteRecordRaw> = [
   {
@@ -73,6 +75,16 @@ const routes: Array<RouteRecordRaw> = [
     path: "/observations/:responseId",
     name: "ResponseSummaryPage",
     component: ResponseSummaryPage,
+  },
+  {
+    path: "/enquete-a-placettes/:id/placettes",
+    name: "PlacetteListPage",
+    component: PlacetteListPage,
+  },
+  {
+    path: "/enquete-a-placettes/:id/placettes/:placetteId",
+    name: "PlacetteSurveyPage",
+    component: PlacetteSurveyPage,
   },
 ]
 

@@ -11,9 +11,12 @@ import { storeToRefs } from "pinia"
 import { useSurveysStore } from "../../stores/surveys"
 import { useSyncStore } from "../../stores/sync"
 import { timeAgo } from "@shared-utils/date"
+import { useRouter } from "vue-router"
 import SurveyCard from "./SurveyCard.vue"
+import type { Survey, PlacetteSurvey } from "@shared-types/survey.js"
 
-const emit = defineEmits<{ select: [id: number] }>()
+const router = useRouter()
+const emit = defineEmits<{ select: [id: number | null] }>()
 
 const surveysStore = useSurveysStore()
 const { surveys, placetteSurveys } = storeToRefs(surveysStore)
@@ -42,6 +45,16 @@ const syncedAtLabel = computed(() => {
   void now.value
   return syncedAt.value ? timeAgo(syncedAt.value) : "Jamais synchronisé"
 })
+
+const selectSurvey = (survey: Survey | PlacetteSurvey) => {
+  // Les enquêtes normales et les enquêtes à placettes suivent des chemins différents :
+  // Une enquête normale est présentée dans AppShell en tant que modal,
+  // Une enquête à placettes a son propre URL et se présente en tant que vue indépendante
+  if (survey.kind === "placette") {
+    router.push({ name: "PlacetteListPage", params: { id: survey.id } })
+    emit("select", null)
+  } else emit("select", survey.id)
+}
 </script>
 
 <template>
@@ -77,7 +90,7 @@ const syncedAtLabel = computed(() => {
           :survey="survey"
           v-for="survey in allSurveys"
           :key="survey.id"
-          @select="emit('select', survey.id)"
+          @select="() => selectSurvey(survey)"
         />
       </div>
     </ion-content>

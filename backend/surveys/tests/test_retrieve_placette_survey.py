@@ -207,6 +207,43 @@ class TestMobilePlacetteSurveyListContenu(APITestCase):
         self.assertEqual(item["title"], "RPP mobile")
         self.assertEqual(item["organisation"]["id"], org.id)
         self.assertEqual(item["pole"]["id"], pole.id)
-        self.assertTrue(item["is_published"])
+        self.assertNotIn("is_published", item)
         self.assertIn("json_schema", item)
         self.assertIn("placette_schema", item)
+        self.assertIn("placettes", item)
+
+    @authenticate
+    def test_placettes_contient_uniquement_les_placettes_accessibles(self):
+        survey = PlacetteSurveyFactory(is_published=True)
+        placette_accessible = PlacetteFactory(survey=survey, label="P-accessible")
+        autre_placette = PlacetteFactory(survey=survey, label="P-inaccessible")
+        placette_accessible.accessors.add(authenticate.user)
+        # autre_placette n'est pas ajoutée aux accessors de l'utilisateur
+
+        response = self.client.get(MOBILE_URL)
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        placettes = response.data[0]["placettes"]
+        ids = [p["id"] for p in placettes]
+        self.assertIn(placette_accessible.id, ids)
+        self.assertNotIn(autre_placette.id, ids)
+
+    @authenticate
+    def test_placettes_contient_champs_attendus(self):
+        survey = PlacetteSurveyFactory(is_published=True)
+        placette = PlacetteFactory(survey=survey, label="P001", code="P001", lat=48.0, lon=2.0)
+        placette.accessors.add(authenticate.user)
+
+        response = self.client.get(MOBILE_URL)
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        p = response.data[0]["placettes"][0]
+        self.assertEqual(p["id"], placette.id)
+        self.assertEqual(p["label"], "P001")
+        self.assertEqual(p["code"], "P001")
+        self.assertAlmostEqual(float(p["lat"]), 48.0)
+        self.assertAlmostEqual(float(p["lon"]), 2.0)
+        self.assertIn("characteristics", p)
+        self.assertIn("commune", p)
+        self.assertNotIn("created_by", p)
+        self.assertNotIn("accessors", p)

@@ -20,8 +20,8 @@ const emit = defineEmits(["select"])
 <style scoped>
 div :deep(.fr-tile__header) {
   position: absolute;
-  top: 3px;
-  left: 8px;
+  top: 4px;
+  left: 9px;
 }
 div :deep(.fr-tile__title) {
   margin-bottom: 0;

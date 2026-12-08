@@ -7,7 +7,7 @@ from rest_framework.permissions import IsAuthenticated
 
 from surveys.models import PlacetteSurvey
 from surveys.permissions import IsStaff
-from surveys.serializers import FullPlacetteSurveySerializer, PlacetteSurveySerializer
+from surveys.serializers import FullPlacetteSurveySerializer, PlacetteSurveyMobileSerializer, PlacetteSurveySerializer
 
 
 class PlacetteSurveyListAPIView(ListCreateAPIView):
@@ -24,7 +24,7 @@ class PlacetteSurveyMobileListAPIView(ListAPIView):
     """Enquêtes placettes accessibles aux répondeurs. Retournés aux personnes ayant accès à
     au moins une placette à l'intérieur de l'enquête"""
 
-    serializer_class = FullPlacetteSurveySerializer
+    serializer_class = PlacetteSurveyMobileSerializer
     permission_classes: ClassVar[list] = [IsAuthenticated]
 
     def get_queryset(self):
