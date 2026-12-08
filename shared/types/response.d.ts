@@ -21,6 +21,9 @@ export interface LocalResponse {
   modificationDate: string
   surveyFollowUp: SurveyFollowUp | null
   parentResponse: number | null
+  // Champs spécifiques aux observations sur placette (placettes existantes uniquement pour l'instant)
+  placetteSurveyId?: number
+  placetteId?: number
 }
 
 // Correspond à ResponseSerializer

@@ -36,14 +36,14 @@ const placetteSurvey = surveysStore.getPlacetteSurveyById(parseInt(surveyId))
         <v-icon name="ri-road-map-fill"></v-icon>
         Placettes
       </h1>
-      <div class="mb-4">
+      <!-- <div class="mb-4">
         <DsfrButton
           label="Créer une placette"
           secondary
           size="sm"
           icon="ri-add-line"
         />
-      </div>
+      </div> -->
       <div class="grid grid-cols-1 gap-2! text-left">
         <PlacetteCard
           :placette="placette"

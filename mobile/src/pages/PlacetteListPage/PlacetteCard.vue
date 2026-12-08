@@ -11,7 +11,8 @@ const { placette, placetteSurvey } = defineProps<{
 <template>
   <DsfrCard
     :title="placette.label"
-    :description="`${placette.commune?.codeInsee} (${placette.commune?.nom})`"
+    detailIcon="ri-map-pin-2-line"
+    :detail="`${placette.commune?.codeInsee} - ${placette.commune?.nom}`"
     :link="{
       name: 'PlacetteSurveyPage',
       params: { id: placetteSurvey.id, placetteId: placette.id },

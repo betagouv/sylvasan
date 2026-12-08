@@ -32,13 +32,17 @@ import {
 } from "../utils/imageStorage"
 import { Capacitor } from "@capacitor/core"
 import { captureImage } from "../utils/camera"
+import FieldSummary from "../components/FieldSummary.vue"
 
 const captureImageFn = Capacitor.isNativePlatform() ? captureImage : undefined
 import { validateResponse } from "@shared-utils/validateField"
 import { evaluateCondition } from "@shared-utils/survey"
 
+const placeteInfoAccordion = ref()
+
 const props = defineProps<{
   id?: number
+  placetteId?: number
   isModal?: boolean
   localId?: string
 }>()
@@ -94,7 +98,13 @@ const route = useRoute()
 const store = useSurveysStore()
 
 const surveyId = computed(() => props.id ?? Number(route.params.id))
+const placetteId = computed(
+  () => props.placetteId ?? Number(route.params.placetteId),
+)
 const survey = computed(() => store.getPlacetteSurveyById(surveyId.value))
+const placette = computed(() =>
+  survey.value?.placettes?.find((x) => x.id === placetteId.value),
+)
 
 // s'il y a un draft avec cet ID on pre-rempli le formulaire
 onMounted(async () => {
@@ -264,6 +274,36 @@ const saveResponse = async (data: Record<string, unknown>) => {
       <div v-if="!survey">Enquête introuvable.</div>
       <template v-else-if="dataReady">
         <div v-show="!showSummary" class="box-border! p-4!">
+          <h1 class="fr-h4">
+            <v-icon
+              name="ri-map-pin-2-fill"
+              scale="1.2"
+              class="mb-[2px] mr-1"
+            ></v-icon
+            >Placette
+            {{ placette?.label }}
+          </h1>
+          <div class="mb-4">
+            <DsfrAccordionsGroup
+              v-model="placeteInfoAccordion"
+              class="border border-[#dddddd]"
+            >
+              <DsfrAccordion id="info" title="Informations de la placette">
+                <div class="px-2">
+                  <FieldSummary
+                    v-for="field in survey.placetteSchema.fields"
+                    :field="field"
+                    :data="
+                      (placette?.characteristics || {}) as Record<
+                        string,
+                        unknown
+                      >
+                    "
+                  />
+                </div>
+              </DsfrAccordion>
+            </DsfrAccordionsGroup>
+          </div>
           <SurveyRenderer
             :allowSubmit="true"
             :schema="survey.jsonSchema"
