@@ -98,4 +98,7 @@ export interface ResponseFull {
   status: BackendResponseStatus
   creationDate: string
   followUpResponses?: ResponseFull[]
+  // Champs spécifiques aux observations sur placette (placettes existantes uniquement pour l'instant)
+  placetteSurveyId?: number
+  placetteId?: number
 }
