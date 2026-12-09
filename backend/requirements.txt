@@ -22,7 +22,7 @@ Faker==40.63.0
 idna==3.20
 jmespath==1.1.0
 joserfc==1.8.0
-packaging==26.3
+packaging==26.4
 pillow==13.0.0
 pipdeptree==4.2.16
 psycopg2==2.9.13
