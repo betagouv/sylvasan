@@ -8,7 +8,7 @@ cffi==2.1.1
 charset-normalizer==3.5.3
 cryptography==50.0.2
 Django==6.1.4
-django-anymail==15.2
+django-anymail==15.3
 django-cors-headers==4.9.0
 django-environ==0.14.0
 django-filter==26.2
