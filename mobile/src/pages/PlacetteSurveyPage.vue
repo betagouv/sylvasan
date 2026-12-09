@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch, onMounted } from "vue"
-import { useRoute } from "vue-router"
+import { computed, nextTick, ref, watch, onMounted, onUnmounted } from "vue"
+import { useRoute, onBeforeRouteLeave } from "vue-router"
 import { useSurveysStore } from "../stores/surveys"
 import { useToastStore } from "../stores/toast"
 
@@ -19,7 +19,7 @@ import {
   useIonRouter,
   alertController,
 } from "@ionic/vue"
-import { closeOutline, trashOutline } from "ionicons/icons"
+import { trashOutline } from "ionicons/icons"
 import SurveyRenderer from "@shared-components/SurveyRenderer.vue"
 import SurveySummary from "../components/SurveySummary.vue"
 import MapField from "../components/MapField.vue"
@@ -43,10 +43,8 @@ const placeteInfoAccordion = ref()
 const props = defineProps<{
   id?: number
   placetteId?: number
-  isModal?: boolean
   localId?: string
 }>()
-const emit = defineEmits<{ close: [] }>()
 
 const responsesStore = useResponsesStore()
 const { vocabularySets } = storeToRefs(useVocabulariesStore())
@@ -120,6 +118,7 @@ onMounted(async () => {
     }
   }
   dataReady.value = true
+  document.addEventListener("ionBackButton", handleHardwareBack)
 })
 
 const saveDraftIfNeeded = async () => {
@@ -128,9 +127,10 @@ const saveDraftIfNeeded = async () => {
   const data = schema
     ? await saveImagesToFilesystem(currentFormData.value, schema)
     : currentFormData.value
-  const localId = await responsesStore.upsertDraft(
+  const localId = await responsesStore.upsertPlacetteDraft(
     surveyId.value,
     survey.value?.title ?? "",
+    placetteId.value,
     data,
     currentLocalId.value,
   )
@@ -147,36 +147,68 @@ const onSurveyDone = (data: Record<string, unknown>) => {
   showSummary.value = true
 }
 
-const canDismiss = async (): Promise<boolean> => {
+const isPromptShowing = ref(false)
+const confirmedLeave = ref(false)
+
+const showLeavePrompt = async (): Promise<boolean> => {
   if (Object.keys(currentFormData.value).length === 0) return true
-  return new Promise(async (resolve) => {
-    const alert = await alertController.create({
-      header: "Quitter l'observation ?",
-      buttons: [
-        {
-          text: "Continuer la saisie",
-          role: "cancel",
-          handler: () => resolve(false),
-        },
-        {
-          text: "Enregistrer en brouillon",
-          handler: async () => {
-            await saveDraftIfNeeded()
-            resolve(true)
+  if (isPromptShowing.value) return true
+
+  return new Promise<boolean>((resolve) => {
+    isPromptShowing.value = true
+    alertController
+      .create({
+        header: "Quitter l'observation ?",
+        buttons: [
+          {
+            text: "Continuer la saisie",
+            role: "cancel",
+            handler: () => {
+              isPromptShowing.value = false
+              resolve(false)
+            },
           },
-        },
-        {
-          text: "Abandonner",
-          role: "destructive",
-          handler: () => resolve(true),
-        },
-      ],
-    })
-    await alert.present()
+          {
+            text: "Enregistrer en brouillon",
+            handler: async () => {
+              await saveDraftIfNeeded()
+              isPromptShowing.value = false
+              resolve(true)
+            },
+          },
+          {
+            text: "Abandonner",
+            role: "destructive",
+            handler: () => {
+              isPromptShowing.value = false
+              resolve(true)
+            },
+          },
+        ],
+      })
+      .then((alert) => alert.present())
   })
 }
 
-defineExpose({ canDismiss })
+onBeforeRouteLeave(async () => {
+  if (confirmedLeave.value) return undefined
+  const canLeave = await showLeavePrompt()
+  return canLeave ? undefined : false
+})
+
+const handleHardwareBack = (ev: Event) => {
+  ;(ev as CustomEvent).detail.register(100, async () => {
+    const canLeave = await showLeavePrompt()
+    if (canLeave) {
+      confirmedLeave.value = true
+      router.back()
+    }
+  })
+}
+
+onUnmounted(() => {
+  document.removeEventListener("ionBackButton", handleHardwareBack)
+})
 
 const confirmDelete = async () => {
   const hasDraft = !!currentLocalId.value
@@ -196,7 +228,11 @@ const confirmDelete = async () => {
           if (hasDraft) {
             await responsesStore.deleteDraft(currentLocalId.value!)
           }
-          emit("close")
+          router.navigate(
+            { name: "PlacetteListPage", params: { id: surveyId.value } },
+            "back",
+            "replace",
+          )
         },
       },
     ],
@@ -212,9 +248,10 @@ const saveResponse = async (data: Record<string, unknown>) => {
     const schema = survey.value?.jsonSchema
     const draftData = schema ? await saveImagesToFilesystem(data, schema) : data
 
-    const localId = await responsesStore.upsertDraft(
+    const localId = await responsesStore.upsertPlacetteDraft(
       surveyId.value,
       survey.value?.title ?? "",
+      placetteId.value,
       draftData,
       currentLocalId.value,
     )
@@ -224,19 +261,16 @@ const saveResponse = async (data: Record<string, unknown>) => {
 
     if (success) {
       toast.show("Votre réponse a été envoyée", "success")
-      if (props.isModal) {
-        emit("close")
-        router.navigate({ name: "ResponseListPage" })
-      } else router.navigate({ name: "ResponseListPage" }, "back", "replace")
     } else {
       toast.show(
         "Votre réponse a été sauvegardée localement et sera envoyée dès que possible",
       )
-      if (props.isModal) {
-        emit("close")
-        router.navigate({ name: "ResponseListPage" })
-      } else router.navigate({ name: "ResponseListPage" }, "back", "replace")
     }
+    router.navigate(
+      { name: "PlacetteListPage", params: { id: surveyId.value } },
+      "back",
+      "replace",
+    )
   } finally {
     saving.value = false
   }
@@ -247,21 +281,11 @@ const saveResponse = async (data: Record<string, unknown>) => {
   <ion-page>
     <ion-header>
       <ion-toolbar>
-        <ion-title v-if="!isModal">
-          {{ survey?.title }}
-        </ion-title>
+        <ion-title>{{ survey?.title }}</ion-title>
         <ion-buttons slot="start">
           <ion-back-button
-            v-if="!isModal"
-            :default-href="{ name: 'CartePage' }"
+            :default-href="`/enquete-a-placettes/${surveyId}/placettes`"
           />
-          <ion-button
-            v-else
-            @click="saveDraftIfNeeded().then(() => emit('close'))"
-          >
-            <ion-icon slot="start" :icon="closeOutline" />
-            Enregistrer en brouillon
-          </ion-button>
         </ion-buttons>
         <ion-buttons slot="end">
           <ion-button color="danger" @click="confirmDelete" class="pr-2">
@@ -272,6 +296,7 @@ const saveResponse = async (data: Record<string, unknown>) => {
     </ion-header>
     <ion-content>
       <div v-if="!survey">Enquête introuvable.</div>
+      <div v-else-if="survey && !placette">Placette introuvable.</div>
       <template v-else-if="dataReady">
         <div v-show="!showSummary" class="box-border! p-4!">
           <h1 class="fr-h4">

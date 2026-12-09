@@ -86,6 +86,11 @@ const routes: Array<RouteRecordRaw> = [
     name: "PlacetteSurveyPage",
     component: PlacetteSurveyPage,
   },
+  {
+    path: "/enquete-a-placettes/:id/placettes/:placetteId/draft/:localId",
+    name: "PlacetteSurveyDraft",
+    component: PlacetteSurveyPage,
+  },
 ]
 
 const router = createRouter({

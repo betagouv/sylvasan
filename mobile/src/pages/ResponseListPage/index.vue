@@ -46,6 +46,19 @@ const onOpen = (response: LocalResponse | ResponseFull) => {
   if (isLocal(response) && response.status === "draft") {
     if (response.surveyFollowUp) {
       selectedFollowUpDraft.value = response
+    } else if (response.placetteId != null) {
+      ionRouter.navigate(
+        {
+          name: "PlacetteSurveyDraft",
+          params: {
+            id: response.placetteSurveyId,
+            placetteId: response.placetteId,
+            localId: response.localId,
+          },
+        },
+        "forward",
+        "push",
+      )
     } else {
       selectedDraft.value = response
     }

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue"
 import type { ResponseFull, LocalResponse } from "@shared-types/response"
-import type { Survey } from "@shared-types/survey"
+import type { Survey, PlacetteSurvey } from "@shared-types/survey"
 import ResponseBadge from "./ResponseBadge.vue"
 import FieldSummary from "./FieldSummary.vue"
 import { formatDate } from "../composables/offlineMapMetadata"
@@ -12,7 +12,7 @@ import { DsfrButton } from "@gouvminint/vue-dsfr"
 const { response, data, survey } = defineProps<{
   response?: ResponseFull | LocalResponse
   data?: Record<string, unknown>
-  survey: Survey
+  survey: Survey | PlacetteSurvey
 }>()
 
 const emit = defineEmits<{ goToPage: [page: number] }>()
