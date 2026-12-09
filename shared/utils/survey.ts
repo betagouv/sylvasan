@@ -29,7 +29,7 @@ export const getEmptyValue = (field: SurveyField): any => {
 export const resolveFieldValue = (
   field: SurveyField | undefined,
   raw: unknown,
-  vocabularies: VocabularySet[] = []
+  vocabularies: VocabularySet[] = [],
 ): string => {
   if (field?.ui?.widget === "switch") {
     if (raw === true) return field.ui.activeText ?? "Oui"
@@ -72,18 +72,18 @@ export const resolveFieldValue = (
 
   if (field?.ui?.widget === "select") {
     const match = choices.find((c: any) => c.value === raw)
-    return match ? (match as any).text ?? String(raw) : String(raw)
+    return match ? ((match as any).text ?? String(raw)) : String(raw)
   }
 
   if (field?.ui?.widget === "radio") {
     const match = choices.find((c: any) => c.value === raw)
-    return match ? (match as any).label ?? String(raw) : String(raw)
+    return match ? ((match as any).label ?? String(raw)) : String(raw)
   }
 
   if (field?.ui?.widget === "checkboxes" && Array.isArray(raw)) {
     const labels = raw.map((v) => {
       const match = choices.find((c: any) => c.value === v)
-      return match ? (match as any).label ?? String(v) : String(v)
+      return match ? ((match as any).label ?? String(v)) : String(v)
     })
     return labels.join(", ") || ""
   }
@@ -93,7 +93,7 @@ export const resolveFieldValue = (
 
 export function evaluateCondition(
   condition: Condition,
-  formData: Record<string, unknown>
+  formData: Record<string, unknown>,
 ): boolean {
   // Condition composée
   if ("conditions" in condition) {

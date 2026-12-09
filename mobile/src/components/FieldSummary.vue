@@ -18,6 +18,7 @@ const { vocabularySets } = useVocabulariesStore()
 const resolvedData = computed(() => data ?? {})
 
 const resolveValue = (raw: unknown): string => {
+  if (raw === undefined || raw === null) return "—"
   return resolveFieldValue(field, raw, vocabularySets)
 }
 
@@ -102,10 +103,7 @@ const getObjectValue = (fieldId: string): Record<string, unknown> =>
       <p class="italic mb-0! text-stone-500" v-else>Non renseigné</p>
     </template>
 
-    <p
-      v-if="validationError"
-      class="fr-error-text fr-text--sm mt-1! mb-0!"
-    >
+    <p v-if="validationError" class="fr-error-text fr-text--sm mt-1! mb-0!">
       {{ validationError }}
     </p>
 
