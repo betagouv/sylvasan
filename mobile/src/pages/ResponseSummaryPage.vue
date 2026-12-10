@@ -61,6 +61,12 @@ const placetteSurvey = computed(() =>
     : undefined,
 )
 
+const placette = computed(() => {
+  const pid = response.value?.placetteId
+  if (pid == null) return undefined
+  return placetteSurvey.value?.placettes?.find((p) => p.id === pid)
+})
+
 const followUp = computed(() => {
   const r = response.value
   if (!r) return undefined
@@ -182,7 +188,12 @@ const isFollowUp = computed(() => followUp.value != null)
         </div>
       </div>
       <div v-if="!response || !surveyForSummary">Observation introuvable.</div>
-      <SurveySummary v-else :survey="surveyForSummary" :response="response" />
+      <SurveySummary
+        v-else
+        :survey="surveyForSummary"
+        :response="response"
+        :placette="placette"
+      />
     </ion-content>
   </ion-page>
 </template>

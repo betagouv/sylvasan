@@ -3,6 +3,7 @@ import { computed, nextTick, ref, watch, onMounted, onUnmounted } from "vue"
 import { useRoute, onBeforeRouteLeave } from "vue-router"
 import { useSurveysStore } from "../stores/surveys"
 import { useToastStore } from "../stores/toast"
+import PlacetteInfoAccordion from "../components/PlacetteInfoAccordion.vue"
 
 const toast = useToastStore()
 
@@ -32,13 +33,10 @@ import {
 } from "../utils/imageStorage"
 import { Capacitor } from "@capacitor/core"
 import { captureImage } from "../utils/camera"
-import FieldSummary from "../components/FieldSummary.vue"
 
 const captureImageFn = Capacitor.isNativePlatform() ? captureImage : undefined
 import { validateResponse } from "@shared-utils/validateField"
 import { evaluateCondition } from "@shared-utils/survey"
-
-const placeteInfoAccordion = ref()
 
 const props = defineProps<{
   id?: number
@@ -310,28 +308,11 @@ const saveResponse = async (data: Record<string, unknown>) => {
             >Placette
             {{ placette?.label }}
           </h1>
-          <div class="mb-4">
-            <DsfrAccordionsGroup
-              v-model="placeteInfoAccordion"
-              class="border border-[#dddddd]"
-            >
-              <DsfrAccordion id="info" title="Informations de la placette">
-                <div class="px-2">
-                  <FieldSummary
-                    v-for="field in survey.placetteSchema?.fields ?? []"
-                    :key="field.id"
-                    :field="field"
-                    :data="
-                      (placette?.characteristics || {}) as Record<
-                        string,
-                        unknown
-                      >
-                    "
-                  />
-                </div>
-              </DsfrAccordion>
-            </DsfrAccordionsGroup>
-          </div>
+          <PlacetteInfoAccordion
+            class="mb-4"
+            :fields="survey.placetteSchema?.fields ?? []"
+            :characteristics="placette?.characteristics || {}"
+          />
           <SurveyRenderer
             :allowSubmit="true"
             :schema="survey.jsonSchema"
@@ -349,6 +330,7 @@ const saveResponse = async (data: Record<string, unknown>) => {
         <template v-if="showSummary">
           <SurveySummary
             :survey="survey"
+            :placette="placette"
             :data="summaryData"
             @go-to-page="goToPage"
           />

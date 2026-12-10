@@ -1,18 +1,20 @@
 <script setup lang="ts">
 import { computed } from "vue"
 import type { ResponseFull, LocalResponse } from "@shared-types/response"
-import type { Survey, PlacetteSurvey } from "@shared-types/survey"
+import type { Survey, PlacetteSurvey, Placette } from "@shared-types/survey"
 import ResponseBadge from "./ResponseBadge.vue"
 import FieldSummary from "./FieldSummary.vue"
+import PlacetteInfoAccordion from "./PlacetteInfoAccordion.vue"
 import { formatDate } from "../composables/offlineMapMetadata"
 import { evaluateCondition } from "@shared-utils/survey"
 import { validateResponse } from "@shared-utils/validateField"
 import { DsfrButton } from "@gouvminint/vue-dsfr"
 
-const { response, data, survey } = defineProps<{
+const { response, data, survey, placette } = defineProps<{
   response?: ResponseFull | LocalResponse
   data?: Record<string, unknown>
   survey: Survey | PlacetteSurvey
+  placette?: Placette
 }>()
 
 const emit = defineEmits<{ goToPage: [page: number] }>()
@@ -88,6 +90,19 @@ const sections = computed(() => {
         >Envoyée le
         {{ formatDate(response.creationDate) }}
       </p>
+      <div class="flex" v-if="placette?.label">
+        <p class="mb-0! fr-text--sm font-bold text-stone-600">
+          <v-icon icon="ri-road-map-line" scale="0.8" />
+          Placette {{ placette?.label }}
+        </p>
+      </div>
+      <PlacetteInfoAccordion
+        id="placette-info-accordion"
+        class="mt-4"
+        v-if="placette && 'placetteSchema' in survey"
+        :fields="(survey as PlacetteSurvey).placetteSchema?.fields ?? []"
+        :characteristics="placette.characteristics ?? {}"
+      />
     </div>
 
     <div>
@@ -115,7 +130,7 @@ const sections = computed(() => {
           </div>
         </div>
 
-        <div class="bg-slate-200 pb-4">
+        <div class="bg-blue-france-975 pb-4">
           <div class="mx-2 bg-white px-4 py-2 rounded">
             <!-- Champs de la section -->
             <FieldSummary
@@ -132,3 +147,9 @@ const sections = computed(() => {
     </div>
   </div>
 </template>
+
+<style scoped>
+#placette-info-accordion {
+  box-sizing: border-box;
+}
+</style>
