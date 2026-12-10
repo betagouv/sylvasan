@@ -24,8 +24,11 @@ const openResponse = () => {
 }
 
 const surveyTitle = () => {
+  console.log(response.placetteSurveyId)
   if (isLocal(response)) return response.surveyTitle
-  else return response.survey?.title
+  if (response.survey?.title) return response.survey.title
+  if (response.placetteSurveyId != null)
+    return surveysStore.getPlacetteSurveyById(response.placetteSurveyId)?.title
 }
 
 const formatDate = (isoString: string): string => {

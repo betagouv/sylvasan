@@ -121,7 +121,7 @@ export interface Survey {
   surveyType: string
   followUps: SurveyFollowUp[]
   isPublished?: boolean
-  creationDate: string
+  creationDate?: string
 }
 
 export interface VocabularyEntry {
@@ -150,8 +150,8 @@ export interface PlacetteSurvey {
   placetteSchema: SurveySchema
   placettes?: Placette[]
   dsfDispositifId: number | null
-  creationDate: string
-  modificationDate: string
+  creationDate?: string
+  modificationDate?: string
 }
 
 export interface Commune {

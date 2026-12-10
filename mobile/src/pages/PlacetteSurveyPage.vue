@@ -220,7 +220,7 @@ const confirmDelete = async () => {
       ? "Cette observation sera définitivement supprimée."
       : "Les données saisies ne seront pas sauvegardées.",
     buttons: [
-      { text: "Contnuer la saisie", role: "cancel" },
+      { text: "Continuer la saisie", role: "cancel" },
       {
         text: hasDraft ? "Supprimer" : "Abandonner",
         role: "destructive",
@@ -228,6 +228,7 @@ const confirmDelete = async () => {
           if (hasDraft) {
             await responsesStore.deleteDraft(currentLocalId.value!)
           }
+          confirmedLeave.value = true
           router.navigate(
             { name: "PlacetteListPage", params: { id: surveyId.value } },
             "back",
@@ -266,6 +267,7 @@ const saveResponse = async (data: Record<string, unknown>) => {
         "Votre réponse a été sauvegardée localement et sera envoyée dès que possible",
       )
     }
+    confirmedLeave.value = true
     router.navigate(
       { name: "PlacetteListPage", params: { id: surveyId.value } },
       "back",
@@ -316,7 +318,8 @@ const saveResponse = async (data: Record<string, unknown>) => {
               <DsfrAccordion id="info" title="Informations de la placette">
                 <div class="px-2">
                   <FieldSummary
-                    v-for="field in survey.placetteSchema.fields"
+                    v-for="field in survey.placetteSchema?.fields ?? []"
+                    :key="field.id"
                     :field="field"
                     :data="
                       (placette?.characteristics || {}) as Record<

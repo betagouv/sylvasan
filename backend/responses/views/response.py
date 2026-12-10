@@ -250,8 +250,6 @@ class ResponseFullListAPIView(ListAPIView):
         return (
             Response.objects.active()
             .filter(respondant=user)
-            # À retirer une fois que l'application mobile saura synchroniser les sessions placettes.
-            .filter(placette_survey__isnull=True)
             .select_related("survey", "survey__organisation", "survey__pole", "survey_follow_up")
             .prefetch_related("images")
         )

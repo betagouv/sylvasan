@@ -12,8 +12,6 @@ import { useSurveysStore } from "../../stores/surveys"
 import { useRoute } from "vue-router"
 import PlacetteCard from "./PlacetteCard.vue"
 
-const emit = defineEmits<{ select: [id: number] }>()
-
 const route = useRoute()
 const surveyId = route.params.id as string
 

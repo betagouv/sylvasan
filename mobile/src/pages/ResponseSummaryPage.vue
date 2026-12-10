@@ -21,7 +21,7 @@ import SurveySummary from "../components/SurveySummary.vue"
 import { useCanAddFollowUp } from "../composables/useCanAddFollowUp"
 import FollowUpChooserPage from "./FollowUpChooserPage.vue"
 import type { ResponseFull, LocalResponse } from "@shared-types/response"
-import type { Survey } from "@shared-types/survey"
+import type { Survey, PlacetteSurvey } from "@shared-types/survey"
 
 const route = useRoute()
 const router = useIonRouter()
@@ -35,7 +35,7 @@ const responseId = route.params.responseId as string
 const response = computed(
   () =>
     responsesStore.getByLocalId(responseId) ??
-    responsesStore.getResponseById(Number(responseId))
+    responsesStore.getResponseById(Number(responseId)),
 )
 
 const surveyId = computed(() => {
@@ -48,7 +48,17 @@ const surveyId = computed(() => {
 const survey = computed(() =>
   surveyId.value != null
     ? surveysStore.getSurveyById(surveyId.value)
-    : undefined
+    : undefined,
+)
+
+const placetteSurveyId = computed(
+  () => response.value?.placetteSurveyId ?? null,
+)
+
+const placetteSurvey = computed(() =>
+  placetteSurveyId.value != null
+    ? surveysStore.getPlacetteSurveyById(placetteSurveyId.value)
+    : undefined,
 )
 
 const followUp = computed(() => {
@@ -69,24 +79,27 @@ const parentResponse = computed(() => {
   return id != null ? responsesStore.getResponseById(id) : undefined
 })
 
-const surveyForSummary = computed((): Survey | undefined => {
+const surveyForSummary = computed((): Survey | PlacetteSurvey | undefined => {
   if (survey.value) return survey.value
   const fu = followUp.value
-  if (!fu?.jsonSchema) return undefined
-  return {
-    id: fu.id,
-    title: fu.title,
-    jsonSchema: fu.jsonSchema,
-    surveyType: "",
-    followUps: [],
+  if (fu?.jsonSchema) {
+    return {
+      id: fu.id,
+      title: fu.title,
+      jsonSchema: fu.jsonSchema,
+      surveyType: "",
+      followUps: [],
+    }
   }
+  if (placetteSurvey.value) return placetteSurvey.value
+  return
 })
 
 const isDeletable = computed(
   () =>
     response.value != null &&
     "localId" in response.value &&
-    response.value.status !== "synced"
+    response.value.status !== "synced",
 )
 
 const confirmDelete = async () => {

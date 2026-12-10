@@ -247,6 +247,8 @@ class FullResponseSerializer(serializers.ModelSerializer):
     survey = FullSurveySerializer(read_only=True)
     survey_follow_up = SurveyFollowUpSerializer(read_only=True)
     parent_response = serializers.PrimaryKeyRelatedField(read_only=True)
+    placette_id = serializers.PrimaryKeyRelatedField(read_only=True)
+    placette_survey_id = serializers.PrimaryKeyRelatedField(read_only=True)
 
     class Meta:
         model = Response
@@ -260,6 +262,8 @@ class FullResponseSerializer(serializers.ModelSerializer):
             "context",
             "status",
             "creation_date",
+            "placette_id",
+            "placette_survey_id",
         )
         read_only_fields = fields
 
