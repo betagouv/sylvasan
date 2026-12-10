@@ -80,7 +80,8 @@ export interface ResponseGeo {
 // Correspond à ResponseDisplaySerializer
 export interface ResponseDisplay {
   id: number
-  survey: SurveyDisplay
+  survey: SurveyDisplay | null
+  placetteSurvey?: { id: number; title: string } | null
   respondant: UserDisplay | null
   status: BackendResponseStatus
   creationDate: string
@@ -99,6 +100,7 @@ export interface ResponseFull {
   creationDate: string
   followUpResponses?: ResponseFull[]
   // Champs spécifiques aux observations sur placette (placettes existantes uniquement pour l'instant)
+  placetteSurvey?: { id: number; title: string; jsonSchema?: SurveySchema; placetteSchema?: SurveySchema } | null
   placetteSurveyId?: number
   placetteId?: number
 }

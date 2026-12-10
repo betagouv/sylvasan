@@ -11,7 +11,12 @@ from djangorestframework_camel_case.util import camelize
 from PIL import Image
 from rest_framework import serializers
 from surveys.models import Survey
-from surveys.serializers import FullSurveySerializer, SurveyDisplaySerializer
+from surveys.serializers import (
+    FullSurveySerializer,
+    PlacetteSurveyDisplaySerializer,
+    PlacetteSurveySchemaSerializer,
+    SurveyDisplaySerializer,
+)
 from surveys.serializers.surveyfollowup import SurveyFollowUpSerializer
 from users.serializers import UserDisplaySerializer, UserExportSerializer
 
@@ -185,12 +190,14 @@ class FollowUpResponseSerializer(serializers.ModelSerializer):
 class ResponseDisplaySerializer(serializers.ModelSerializer):
     respondant = UserDisplaySerializer(read_only=True)
     survey = SurveyDisplaySerializer(read_only=True)
+    placette_survey = PlacetteSurveyDisplaySerializer(read_only=True)
 
     class Meta:
         model = Response
         fields = (
             "id",
             "survey",
+            "placette_survey",
             "respondant",
             "status",
             "creation_date",
@@ -249,6 +256,7 @@ class FullResponseSerializer(serializers.ModelSerializer):
     parent_response = serializers.PrimaryKeyRelatedField(read_only=True)
     placette_id = serializers.PrimaryKeyRelatedField(read_only=True)
     placette_survey_id = serializers.PrimaryKeyRelatedField(read_only=True)
+    placette_survey = PlacetteSurveyDisplaySerializer(read_only=True)
 
     class Meta:
         model = Response
@@ -264,6 +272,7 @@ class FullResponseSerializer(serializers.ModelSerializer):
             "creation_date",
             "placette_id",
             "placette_survey_id",
+            "placette_survey",  # TODO : Redondant avec placette_survey_id, qui doit être enlevé
         )
         read_only_fields = fields
 
@@ -273,6 +282,7 @@ class FullResponseSerializer(serializers.ModelSerializer):
 
 class FullResponseSerializerWithFollowUps(FullResponseSerializer):
     follow_up_responses = FullResponseSerializer(many=True, read_only=True)
+    placette_survey = PlacetteSurveySchemaSerializer(read_only=True)
 
     class Meta(FullResponseSerializer.Meta):
         fields = FullResponseSerializer.Meta.fields + ("follow_up_responses",)

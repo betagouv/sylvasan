@@ -20,8 +20,8 @@ from rest_framework.pagination import LimitOffsetPagination
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response as DRFResponse
 from rest_framework_simplejwt.authentication import JWTAuthentication
-from surveys.models import Survey
-from surveys.serializers import SurveyDisplaySerializer
+from surveys.models import PlacetteSurvey, Survey
+from surveys.serializers import PlacetteSurveyDisplaySerializer, SurveyDisplaySerializer
 
 from responses.models import Response, ResponseImage
 from responses.permissions import (
@@ -51,10 +51,13 @@ class ResponsePagination(LimitOffsetPagination):
     max_limit = 100
 
     surveys: ClassVar[list] = []
+    placette_surveys: ClassVar[list] = []
 
     def paginate_queryset(self, queryset, request, view=None):
         survey_ids = queryset.values_list("survey_id", flat=True).distinct().order_by()
         self.surveys = Survey.objects.filter(id__in=survey_ids)
+        placette_survey_ids = queryset.values_list("placette_survey_id", flat=True).distinct().order_by()
+        self.placette_surveys = PlacetteSurvey.objects.filter(id__in=placette_survey_ids)
         return super().paginate_queryset(queryset, request, view)
 
     def get_paginated_response(self, data):
@@ -65,6 +68,7 @@ class ResponsePagination(LimitOffsetPagination):
                 "previous": self.get_previous_link(),
                 "results": data,
                 "surveys": SurveyDisplaySerializer(self.surveys, many=True).data,
+                "placette_surveys": PlacetteSurveyDisplaySerializer(self.placette_surveys, many=True).data,
             }
         )
 
@@ -73,6 +77,7 @@ class ResponseFilterSet(django_filters.FilterSet):
     created_after = django_filters.DateTimeFilter(field_name="creation_date", lookup_expr="gte")
     created_before = django_filters.DateTimeFilter(field_name="creation_date", lookup_expr="lte")
     survey = django_filters.NumberFilter(field_name="survey_id")
+    placette_survey = django_filters.NumberFilter(field_name="placette_survey_id")
     include_follow_ups = django_filters.BooleanFilter(method="filter_include_follow_ups")
 
     class Meta:
@@ -88,8 +93,6 @@ class ResponseFilterSet(django_filters.FilterSet):
         # Quand le paramètre est absent, on exclut les suivis par défaut
         if "include_follow_ups" not in self.data:
             queryset = queryset.filter(survey_follow_up__isnull=True)
-        # À retirer une fois que l'interface web saura afficher les sessions placettes.
-        queryset = queryset.filter(placette_survey__isnull=True)
         return super().filter_queryset(queryset)
 
 
@@ -146,7 +149,7 @@ class ResponseQuerySetMixin:
             Response.objects.active()
             .filter(query)
             .distinct()
-            .select_related("survey", "survey__organisation", "survey__pole", "survey_follow_up")
+            .select_related("survey", "survey__organisation", "survey__pole", "survey_follow_up", "placette_survey")
         )
 
 

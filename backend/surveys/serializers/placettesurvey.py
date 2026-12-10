@@ -9,6 +9,20 @@ from surveys.models import PlacetteSurvey
 from surveys.serializers.placette import PlacetteMobileSerializer
 
 
+class PlacetteSurveyDisplaySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = PlacetteSurvey
+        fields = ("id", "title")
+        read_only_fields = fields
+
+
+class PlacetteSurveySchemaSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = PlacetteSurvey
+        fields = ("id", "title", "json_schema", "placette_schema")
+        read_only_fields = fields
+
+
 class PlacetteSurveySerializer(serializers.ModelSerializer):
     organisation_name = serializers.CharField(source="organisation.name", read_only=True, default=None)
     pole_name = serializers.CharField(source="pole.name", read_only=True, default=None)
