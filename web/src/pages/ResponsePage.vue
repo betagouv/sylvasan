@@ -24,6 +24,10 @@ import FooterDeleteButton from "../components/FooterDeleteButton.vue"
 import { useRouter } from "vue-router"
 import FollowUpsTable from "../components/ResponsePage/FollowUpsTable.vue"
 import ResponseFieldsSection from "../components/ResponsePage/ResponseFieldsSection.vue"
+import PlacetteModal from "../components/PlacetteModal.vue"
+import type { SurveySchema } from "@shared-types/survey"
+
+const placetteModalOpened = ref(false)
 
 const router = useRouter()
 const route = useRoute()
@@ -84,6 +88,17 @@ const respondantName = computed(() => {
   if (!respondant) return "—"
   return `${respondant.firstName} ${respondant.lastName || ""}`
 })
+
+// Charge les entrées des vocabulaires du placette_schema une seule fois, dès que le survey est disponible.
+watch(
+  () =>
+    response.value?.placetteSurvey?.placetteSchema as
+      | SurveySchema
+      | null
+      | undefined,
+  (schema) => rootStore.fetchVocabulariesForSchema(schema),
+  { immediate: true },
+)
 </script>
 
 <template>
@@ -107,6 +122,13 @@ const respondantName = computed(() => {
           {{ response.survey?.title ?? response.placetteSurvey?.title ?? "" }} »
         </h1>
         <div class="grow"></div>
+        <DsfrButton
+          icon="ri-road-map-line"
+          v-if="response.placetteSurvey"
+          :label="`Détails sur la placette ${response.placette?.label}`"
+          @click="placetteModalOpened = true"
+          secondary
+        />
       </div>
       <div class="mb-6">
         <p class="font-medium fr-badge">
@@ -125,11 +147,16 @@ const respondantName = computed(() => {
         <!-- Preview -->
         <div class="col-span-12 sm:col-span-6 md:col-span-5 lg:col-span-4 mb-4">
           <div
-            v-if="response.survey?.jsonSchema || response.placetteSurvey?.jsonSchema"
+            v-if="
+              response.survey?.jsonSchema || response.placetteSurvey?.jsonSchema
+            "
             class="border rounded border-slate-300 p-4"
           >
             <SurveyRenderer
-              :schema="(response.survey?.jsonSchema ?? response.placetteSurvey?.jsonSchema)!"
+              :schema="
+                (response.survey?.jsonSchema ??
+                  response.placetteSurvey?.jsonSchema)!
+              "
               :allowSubmit="false"
               :readonly="true"
               :prefillData="response.data"
@@ -154,6 +181,12 @@ const respondantName = computed(() => {
     </div>
   </div>
 
+  <PlacetteModal
+    v-if="response.placetteSurvey"
+    v-model="placetteModalOpened"
+    :placette="response.placette"
+    :placetteSchema="response.placetteSurvey.placetteSchema"
+  />
   <ImageViewer
     :images="viewerImages"
     :startIndex="viewerIndex"

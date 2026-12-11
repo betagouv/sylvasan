@@ -104,13 +104,20 @@ const getRespondantName = (respondant: UserDisplay | null) => {
   return `${respondant.firstName} ${respondant.lastName || ""}`
 }
 
+const surveyTitle = (response) => {
+  const title = response.survey?.title ?? response.placetteSurvey?.title ?? "—"
+  if (response.placetteLabel)
+    return `${title} (placette ${response.placetteLabel})`
+  return title
+}
+
 const rows = computed(() =>
   (data.value?.results ?? []).map((response: ResponseDisplay) => ({
     rowData: [
       response.id,
       {
         component: "router-link",
-        text: response.survey?.title ?? response.placetteSurvey?.title ?? "—",
+        text: surveyTitle(response),
         class: "font-bold",
         to: { name: "/ResponsePage", params: { id: response.id } },
       },

@@ -13,6 +13,7 @@ from rest_framework import serializers
 from surveys.models import Survey
 from surveys.serializers import (
     FullSurveySerializer,
+    PlacetteMobileSerializer,
     PlacetteSurveyDisplaySerializer,
     PlacetteSurveySchemaSerializer,
     SurveyDisplaySerializer,
@@ -191,6 +192,7 @@ class ResponseDisplaySerializer(serializers.ModelSerializer):
     respondant = UserDisplaySerializer(read_only=True)
     survey = SurveyDisplaySerializer(read_only=True)
     placette_survey = PlacetteSurveyDisplaySerializer(read_only=True)
+    placette_label = serializers.CharField(source="placette.label", read_only=True)
 
     class Meta:
         model = Response
@@ -201,6 +203,7 @@ class ResponseDisplaySerializer(serializers.ModelSerializer):
             "respondant",
             "status",
             "creation_date",
+            "placette_label",
         )
         read_only_fields = fields
 
@@ -283,9 +286,13 @@ class FullResponseSerializer(serializers.ModelSerializer):
 class FullResponseSerializerWithFollowUps(FullResponseSerializer):
     follow_up_responses = FullResponseSerializer(many=True, read_only=True)
     placette_survey = PlacetteSurveySchemaSerializer(read_only=True)
+    placette = PlacetteMobileSerializer(read_only=True)
 
     class Meta(FullResponseSerializer.Meta):
-        fields = FullResponseSerializer.Meta.fields + ("follow_up_responses",)
+        fields = FullResponseSerializer.Meta.fields + (
+            "follow_up_responses",
+            "placette",
+        )
         read_only_fields = fields
 
 
