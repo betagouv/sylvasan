@@ -31,3 +31,22 @@ class SimplePlacetteSerializer(serializers.ModelSerializer):
         fields["created_by"] = UserDisplaySerializer(read_only=True)
         fields["accessors"] = UserDisplaySerializer(many=True, read_only=True)
         return fields
+
+
+class PlacetteMobileSerializer(serializers.ModelSerializer):
+    """Représentation légère d'une placette pour le cache mobile hors-ligne."""
+
+    commune = CommuneSerializer(read_only=True)
+
+    class Meta:
+        model = Placette
+        fields = (
+            "id",
+            "label",
+            "code",
+            "lat",
+            "lon",
+            "characteristics",
+            "dsf_co_code",
+            "commune",
+        )

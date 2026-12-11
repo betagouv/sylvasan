@@ -21,6 +21,9 @@ export interface LocalResponse {
   modificationDate: string
   surveyFollowUp: SurveyFollowUp | null
   parentResponse: number | null
+  // Champs spécifiques aux observations sur placette (placettes existantes uniquement pour l'instant)
+  placetteSurveyId?: number
+  placetteId?: number
 }
 
 // Correspond à ResponseSerializer
@@ -77,7 +80,9 @@ export interface ResponseGeo {
 // Correspond à ResponseDisplaySerializer
 export interface ResponseDisplay {
   id: number
-  survey: SurveyDisplay
+  survey: SurveyDisplay | null
+  placetteSurvey?: { id: number; title: string } | null
+  placetteLabel?: String | null
   respondant: UserDisplay | null
   status: BackendResponseStatus
   creationDate: string
@@ -95,4 +100,13 @@ export interface ResponseFull {
   status: BackendResponseStatus
   creationDate: string
   followUpResponses?: ResponseFull[]
+  // Champs spécifiques aux observations sur placette (placettes existantes uniquement pour l'instant)
+  placetteSurvey?: {
+    id: number
+    title: string
+    jsonSchema?: SurveySchema
+    placetteSchema?: SurveySchema
+  } | null
+  placetteSurveyId?: number
+  placetteId?: number
 }

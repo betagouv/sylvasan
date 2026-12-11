@@ -23,42 +23,65 @@ const syncStore = useSyncStore()
 
 const byDateDesc = (
   a: LocalResponse | ResponseFull,
-  b: LocalResponse | ResponseFull
+  b: LocalResponse | ResponseFull,
 ) => new Date(b.creationDate).getTime() - new Date(a.creationDate).getTime()
 
 const draftResponses = computed(() =>
-  [...responsesStore.drafts].sort(byDateDesc)
+  [...responsesStore.drafts].sort(byDateDesc),
 )
 const allResponses = computed(() =>
-  [...responsesStore.allResponses].sort(byDateDesc)
+  [...responsesStore.allResponses].sort(byDateDesc),
 )
 const nondraftResponses = computed(() =>
-  allResponses.value.filter((x) => x.status !== "draft")
+  allResponses.value.filter((x) => x.status !== "draft"),
 )
 
 const selectedDraft = ref<LocalResponse | null>(null)
 const selectedFollowUpDraft = ref<LocalResponse | null>(null)
 const surveyPageRef = ref<InstanceType<typeof SurveyPage> | null>(null)
-const followUpPageRef = ref<InstanceType<typeof FollowUpSurveyPage> | null>(null)
+const followUpPageRef = ref<InstanceType<typeof FollowUpSurveyPage> | null>(
+  null,
+)
 const ionRouter = useIonRouter()
 
 const onOpen = (response: LocalResponse | ResponseFull) => {
   if (isLocal(response) && response.status === "draft") {
-    if (response.surveyFollowUp) {
-      selectedFollowUpDraft.value = response
-    } else {
-      selectedDraft.value = response
-    }
+    openLocalDraft(response)
   } else {
-    const responseId = isLocal(response)
-      ? response.localId
-      : String(response.id)
-    ionRouter.navigate(
-      { name: "ResponseSummaryPage", params: { responseId } },
-      "forward",
-      "push"
-    )
+    openRemoteResponse(response)
   }
+}
+
+const openLocalDraft = (response: LocalResponse) => {
+  if (response.surveyFollowUp) {
+    selectedFollowUpDraft.value = response
+  } else if (response.placetteId != null) {
+    ionRouter.navigate(
+      {
+        name: "PlacetteSurveyDraft",
+        params: {
+          id: response.placetteSurveyId,
+          placetteId: response.placetteId,
+          localId: response.localId,
+        },
+      },
+      "forward",
+      "push",
+    )
+  } else {
+    selectedDraft.value = response
+  }
+}
+
+const openRemoteResponse = (response: ResponseFull | LocalResponse) => {
+  const responseId = isLocal(response)
+    ? (response as LocalResponse).localId
+    : String((response as ResponseFull).id)
+  ionRouter.navigate(
+    { name: "ResponseSummaryPage", params: { responseId } },
+    "forward",
+    "push",
+  )
 }
 
 const handleRefresh = async (event: CustomEvent) => {

@@ -24,8 +24,11 @@ const openResponse = () => {
 }
 
 const surveyTitle = () => {
+  console.log(response.placetteSurveyId)
   if (isLocal(response)) return response.surveyTitle
-  else return response.survey?.title
+  if (response.survey?.title) return response.survey.title
+  if (response.placetteSurveyId != null)
+    return surveysStore.getPlacetteSurveyById(response.placetteSurveyId)?.title
 }
 
 const formatDate = (isoString: string): string => {
@@ -57,6 +60,13 @@ const isFollowUp = computed(() => {
   }
   return (response as ResponseFull).surveyFollowUp?.id != null
 })
+
+const placetteLabel = computed(() => {
+  if (!response.placetteId || !response.placetteSurveyId) return
+  const survey = surveysStore.getPlacetteSurveyById(response.placetteSurveyId)
+  const placette = survey?.placettes?.find((x) => x.id === response.placetteId)
+  return placette?.label
+})
 </script>
 
 <template>
@@ -86,6 +96,12 @@ const isFollowUp = computed(() => {
         <v-icon icon="ri-calendar-line" scale="0.9" class="mt-[3px] mr-2" />
         <p class="mb-0! fr-text--sm text-stone-600">
           {{ formatDate(response.creationDate) }}
+        </p>
+      </div>
+      <div class="flex" v-if="placetteLabel">
+        <v-icon icon="ri-road-map-line" scale="0.9" class="mt-[3px] mr-2" />
+        <p class="mb-0! fr-text--sm text-stone-600">
+          Placette {{ placetteLabel }}
         </p>
       </div>
     </div>

@@ -10,7 +10,8 @@
       "created_after": "",
       "created_before": "",
       "triage": "-creation_date",
-      "survey": ""
+      "survey": "",
+      "placette_survey": ""
     }
   }
 }
@@ -37,10 +38,20 @@ const page = computed(() => parseInt(route.query.page as string))
 const offset = computed(() => (page.value - 1) * limit.value)
 const createdAfter = computed(() => (route.query.created_after as string) ?? "")
 const createdBefore = computed(
-  () => (route.query.created_before as string) ?? ""
+  () => (route.query.created_before as string) ?? "",
 )
 const ordering = computed(() => route.query.triage as string)
 const surveyFilter = computed(() => (route.query.survey as string) ?? "")
+const placetteSurveyFilter = computed(
+  () => (route.query.placette_survey as string) ?? "",
+)
+
+// Valeur encodée pour le dropdown combiné : "s:<id>" pour enquête, "ps:<id>" pour placette
+const combinedSurveyFilter = computed(() => {
+  if (surveyFilter.value) return `s:${surveyFilter.value}`
+  if (placetteSurveyFilter.value) return `ps:${placetteSurveyFilter.value}`
+  return ""
+})
 
 const filterParams = computed(() => {
   const params = new URLSearchParams()
@@ -48,6 +59,8 @@ const filterParams = computed(() => {
   if (createdBefore.value) params.set("created_before", createdBefore.value)
   if (ordering.value) params.set("ordering", String(ordering.value))
   if (surveyFilter.value) params.set("survey", surveyFilter.value)
+  if (placetteSurveyFilter.value)
+    params.set("placette_survey", placetteSurveyFilter.value)
   return params
 })
 
@@ -72,6 +85,7 @@ type PaginatedResponse = {
   count: number
   results: ResponseDisplay[]
   surveys: SurveyDisplay[]
+  placetteSurveys: { id: number; title: string }[]
 }
 
 const { data, execute, isFetching } = useApiFetch(url)
@@ -83,14 +97,18 @@ const fetchSearchResults = async () => {
   // TODO  <- Gestion d'erreur
 }
 
-const { totalPages, pages } = usePagination(
-  () => data.value?.count,
-  limit,
-)
+const { totalPages, pages } = usePagination(() => data.value?.count, limit)
 
 const getRespondantName = (respondant: UserDisplay | null) => {
   if (!respondant) return "—"
   return `${respondant.firstName} ${respondant.lastName || ""}`
+}
+
+const surveyTitle = (response) => {
+  const title = response.survey?.title ?? response.placetteSurvey?.title ?? "—"
+  if (response.placetteLabel)
+    return `${title} (placette ${response.placetteLabel})`
+  return title
 }
 
 const rows = computed(() =>
@@ -99,7 +117,7 @@ const rows = computed(() =>
       response.id,
       {
         component: "router-link",
-        text: response.survey.title,
+        text: surveyTitle(response),
         class: "font-bold",
         to: { name: "/ResponsePage", params: { id: response.id } },
       },
@@ -109,7 +127,7 @@ const rows = computed(() =>
         month: "long",
       }),
     ],
-  }))
+  })),
 )
 
 const headers = [
@@ -130,7 +148,18 @@ const updateCreatedAfter = (value: string) =>
 const updateCreatedBefore = (value: string) =>
   updateQuery({ created_before: value, page: 1 })
 const updateOrdering = (value: string) => updateQuery({ triage: value })
-const updateSurvey = (value: string) => updateQuery({ survey: value, page: 1 })
+
+// NOTE : un peu baroque mais utilisé pour combiner les enquêtes et les
+// enquêtes à placettes dans le même dropdown
+const updateCombinedSurvey = (value: string) => {
+  if (!value) {
+    updateQuery({ survey: "", placette_survey: "", page: 1 })
+  } else if (value.startsWith("s:")) {
+    updateQuery({ survey: value.slice(2), placette_survey: "", page: 1 })
+  } else if (value.startsWith("ps:")) {
+    updateQuery({ survey: "", placette_survey: value.slice(3), page: 1 })
+  }
+}
 
 const exportJson = () => {
   window.location.href = exportJsonUrl.value
@@ -140,8 +169,16 @@ const exportCsv = () => {
 }
 
 watch(
-  [page, limit, createdAfter, createdBefore, ordering, surveyFilter],
-  fetchSearchResults
+  [
+    page,
+    limit,
+    createdAfter,
+    createdBefore,
+    ordering,
+    surveyFilter,
+    placetteSurveyFilter,
+  ],
+  fetchSearchResults,
 )
 </script>
 
@@ -162,16 +199,20 @@ watch(
         <DsfrInputGroup>
           <DsfrSelect
             label="Enquête"
-            :model-value="surveyFilter"
+            :model-value="combinedSurveyFilter"
             :options="[
               { value: '', text: 'Toutes les enquêtes' },
               ...(data?.surveys ?? []).map((s) => ({
-                value: String(s.id),
+                value: `s:${s.id}`,
                 text: s.title,
+              })),
+              ...(data?.placetteSurveys ?? []).map((ps) => ({
+                value: `ps:${ps.id}`,
+                text: `${ps.title} (Placettes)`,
               })),
             ]"
             class="text-sm!"
-            @update:modelValue="updateSurvey"
+            @update:modelValue="updateCombinedSurvey"
           />
         </DsfrInputGroup>
       </div>
