@@ -182,10 +182,10 @@ watch(
   </div>
 
   <PlacetteModal
-    v-if="response.placetteSurvey"
+    v-if="response?.placetteSurvey"
     v-model="placetteModalOpened"
     :placette="response.placette"
-    :placetteSchema="response.placetteSurvey.placetteSchema"
+    :placetteSchema="response.placetteSurvey?.placetteSchema"
   />
   <ImageViewer
     :images="viewerImages"

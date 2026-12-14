@@ -24,7 +24,6 @@ const openResponse = () => {
 }
 
 const surveyTitle = () => {
-  console.log(response.placetteSurveyId)
   if (isLocal(response)) return response.surveyTitle
   if (response.survey?.title) return response.survey.title
   if (response.placetteSurveyId != null)

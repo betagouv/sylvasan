@@ -27,7 +27,7 @@ const openPlacette = () => {
         <div class="flex">
           <v-icon icon="ri-map-pin-2-line" scale="0.9" class="mt-[3px] mr-2" />
           <p class="mb-0! fr-text--sm text-stone-600">
-            {{ `${placette.commune?.codeInsee} - ${placette.commune?.nom}` }}
+            {{ placette.commune ? `${placette.commune.codeInsee} - ${placette.commune.nom}` : '' }}
           </p>
         </div>
       </div>

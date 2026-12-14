@@ -219,6 +219,7 @@ class ResponseRetrieveDestroyAPIView(ResponseQuerySetMixin, RetrieveDestroyAPIVi
         return (
             super()
             .get_queryset()
+            .select_related("placette", "placette__commune")
             .prefetch_related(
                 "images",
                 "follow_up_responses",
@@ -253,7 +254,7 @@ class ResponseFullListAPIView(ListAPIView):
         return (
             Response.objects.active()
             .filter(respondant=user)
-            .select_related("survey", "survey__organisation", "survey__pole", "survey_follow_up")
+            .select_related("survey", "survey__organisation", "survey__pole", "survey_follow_up", "placette_survey")
             .prefetch_related("images")
         )
 

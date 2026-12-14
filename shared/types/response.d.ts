@@ -1,4 +1,5 @@
 import type {
+  Placette,
   Survey,
   SurveyDisplay,
   SurveyFollowUp,
@@ -101,6 +102,7 @@ export interface ResponseFull {
   creationDate: string
   followUpResponses?: ResponseFull[]
   // Champs spécifiques aux observations sur placette (placettes existantes uniquement pour l'instant)
+  placette?: Placette | null
   placetteSurvey?: {
     id: number
     title: string

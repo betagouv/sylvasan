@@ -25,7 +25,7 @@ const allSurveys = computed(() =>
   [
     ...surveys.value.map((s) => ({ ...s, kind: "survey" as const })),
     ...placetteSurveys.value.map((s) => ({ ...s, kind: "placette" as const })),
-  ].sort((a, b) => b.creationDate.localeCompare(a.creationDate)),
+  ].sort((a, b) => (b.creationDate ?? "").localeCompare(a.creationDate ?? "")),
 )
 
 const syncStore = useSyncStore()
