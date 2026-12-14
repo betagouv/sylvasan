@@ -40,9 +40,9 @@ const rows = computed(() =>
         class: "font-bold",
         to: { name: "/PlacetteSurveyPage", params: { id: survey.id } },
       },
-      survey.organisationName,
-      survey.poleName,
-      new Date(survey.creationDate).toLocaleDateString("fr-FR", {
+      survey.organisation?.name ?? "—",
+      survey.pole?.name ?? "—",
+      new Date(survey.creationDate ?? "").toLocaleDateString("fr-FR", {
         day: "numeric",
         month: "long",
       }),

@@ -104,7 +104,7 @@ const getRespondantName = (respondant: UserDisplay | null) => {
   return `${respondant.firstName} ${respondant.lastName || ""}`
 }
 
-const surveyTitle = (response) => {
+const surveyTitle = (response: ResponseDisplay) => {
   const title = response.survey?.title ?? response.placetteSurvey?.title ?? "—"
   if (response.placetteLabel)
     return `${title} (placette ${response.placetteLabel})`
