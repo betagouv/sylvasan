@@ -1,8 +1,8 @@
 asgiref==3.13.0
 Authlib==1.8.0
 bcrypt==5.0.0
-boto3==1.44.9
-botocore==1.44.9
+boto3==1.44.15
+botocore==1.44.15
 certifi==2026.11.20
 cffi==2.1.1
 charset-normalizer==3.5.3
