@@ -1,7 +1,12 @@
 <script setup lang="ts">
 import { computed } from "vue"
 import type { ResponseFull, LocalResponse } from "@shared-types/response"
-import type { Survey, PlacetteSurvey, Placette } from "@shared-types/survey"
+import type {
+  Survey,
+  SurveyField,
+  PlacetteSurvey,
+  Placette,
+} from "@shared-types/survey"
 import ResponseBadge from "./ResponseBadge.vue"
 import FieldSummary from "./FieldSummary.vue"
 import PlacetteInfoAccordion from "./PlacetteInfoAccordion.vue"
