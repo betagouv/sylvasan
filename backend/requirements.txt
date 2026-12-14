@@ -24,7 +24,7 @@ jmespath==1.1.0
 joserfc==1.8.0
 packaging==26.4
 pillow==13.0.0
-pipdeptree==4.2.16
+pipdeptree==4.2.18
 psycopg2==2.9.13
 pycparser==3.12
 PyJWT==2.15.1
