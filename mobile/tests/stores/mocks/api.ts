@@ -36,6 +36,8 @@ export const setupApiMocks = ({
   refreshData = { access: "newAccess" },
   surveyOk = true,
   surveysData = [],
+  placetteSurveysOk = true,
+  placetteSurveysData = [],
   responsesOk = true,
   responsesData = [],
   vocabulariesOk = true,
@@ -48,6 +50,8 @@ export const setupApiMocks = ({
         return makePostMock(refreshOk, refreshData)
       if (url === "/auth/me/") return makeGetMock(meOk, meData)
       if (url === "/mobile/surveys/") return makeGetMock(surveyOk, surveysData)
+      if (url === "/mobile/placette-surveys/")
+        return makeGetMock(placetteSurveysOk, placetteSurveysData)
       if (url === "/mobile/responses/")
         return makeGetMock(responsesOk, responsesData)
       if (url === "/mobile/vocabularies/")
