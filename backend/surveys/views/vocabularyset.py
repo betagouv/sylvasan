@@ -28,7 +28,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response as DRFResponse
 from users.permissions import HasAdminRole
 
-from surveys.models import VocabularyEntry, VocabularySet
+from surveys.models import PlacetteSurvey, VocabularyEntry, VocabularySet
 from surveys.serializers import VocabularyEntrySerializer, VocabularySetSerializer
 from surveys.views.survey import _responder_survey_queryset
 
@@ -318,10 +318,24 @@ class VocabularySetDetailView(RetrieveAPIView):
         return _accessible_vocab_queryset(self.request.user).prefetch_related(_active_entries_prefetch())
 
 
+def _vocab_codes_from_schema(schema: dict) -> set:
+    """Retourne les codes de référentiels référencés dans un schéma de formulaire."""
+    codes = set()
+    for field in (schema or {}).get("fields", []):
+        if field.get("vocabulary"):
+            codes.add(field["vocabulary"])
+        for sub_field in field.get("fields", []):
+            if sub_field.get("vocabulary"):
+                codes.add(sub_field["vocabulary"])
+    return codes
+
+
 class MobileVocabularySetListView(ListAPIView):
     """
     Référentiels complets (avec entrées) restreints aux vocabulaires
     référencés dans les enquêtes auxquelles l'utilisateur·ice peut répondre.
+    Inclut les schémas des enquêtes classiques, ainsi que les json_schema et
+    placette_schema des enquêtes à placettes accessibles.
     """
 
     serializer_class = VocabularySetSerializer
@@ -330,17 +344,20 @@ class MobileVocabularySetListView(ListAPIView):
     def get_queryset(self):
         user = self.request.user
 
-        surveys = _responder_survey_queryset(user).only("json_schema")
-
         vocabulary_codes = set()
-        for survey in surveys:
-            schema = survey.json_schema or {}
-            for field in schema.get("fields", []):
-                if field.get("vocabulary"):
-                    vocabulary_codes.add(field["vocabulary"])
-                for sub_field in field.get("fields", []):
-                    if sub_field.get("vocabulary"):
-                        vocabulary_codes.add(sub_field["vocabulary"])
+
+        for survey in _responder_survey_queryset(user).only("json_schema"):
+            vocabulary_codes |= _vocab_codes_from_schema(survey.json_schema)
+
+        placette_surveys = (
+            PlacetteSurvey.objects.active()
+            .filter(is_published=True, placettes__accessors=user)
+            .distinct()
+            .only("json_schema", "placette_schema")
+        )
+        for ps in placette_surveys:
+            vocabulary_codes |= _vocab_codes_from_schema(ps.json_schema)
+            vocabulary_codes |= _vocab_codes_from_schema(ps.placette_schema)
 
         return (
             _accessible_vocab_queryset(user)

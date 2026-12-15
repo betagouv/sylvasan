@@ -24,7 +24,7 @@ const surveyListOpen = ref(false)
 const selectedSurveyId = ref<number | null>(null)
 const surveyPageRef = ref<InstanceType<typeof SurveyPage> | null>(null)
 
-const onSurveySelected = (id: number) => {
+const onSurveySelected = (id: number | null) => {
   surveyListOpen.value = false
   selectedSurveyId.value = id
 }

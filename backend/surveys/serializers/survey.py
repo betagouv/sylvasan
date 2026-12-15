@@ -65,6 +65,7 @@ class FullSurveySerializer(serializers.ModelSerializer):
             "json_schema",
             "survey_type",
             "campaign",
+            "creation_date",
             "created_by",  # TODO : ça devrait être peuplé automatiquement
         )
-        read_only_fields = ("id",)
+        read_only_fields = ("id", "creation_date")

@@ -39,6 +39,11 @@ export const useResponsesStore = defineStore("responses", {
       state.localResponses.filter(
         (r) => r.surveyId === surveyId && r.status === "draft"
       ),
+
+    getDraftsByPlacetteId: (state) => (placetteId: number) =>
+      state.localResponses.filter(
+        (r) => r.placetteId === placetteId && r.status === "draft"
+      ),
   },
 
   actions: {
@@ -149,6 +154,12 @@ export const useResponsesStore = defineStore("responses", {
         (r) => r.localId === localId
       )
       if (!localResponse) return false
+      if (localResponse.placetteId != null) {
+        return this._postDraft(localResponse, {
+          placette_survey: localResponse.placetteSurveyId,
+          placette: localResponse.placetteId,
+        })
+      }
       return this._postDraft(localResponse, { survey: localResponse.surveyId })
     },
 
@@ -185,6 +196,44 @@ export const useResponsesStore = defineStore("responses", {
           surveyTitle: followUp.actionLabel?.trim() || followUp.title,
           surveyFollowUp: followUp,
           parentResponse: parentResponseId,
+          status: "draft",
+          data,
+          context: {},
+          creationDate: now,
+          modificationDate: now,
+        })
+        await this.persistLocal()
+        return newLocalId
+      }
+    },
+
+    async upsertPlacetteDraft(
+      placetteSurveyId: number,
+      placetteSurveyTitle: string,
+      placetteId: number,
+      data: Record<string, unknown>,
+      localId?: string
+    ): Promise<string> {
+      const now = new Date().toISOString()
+      const existing = localId
+        ? this.localResponses.find((r) => r.localId === localId)
+        : null
+
+      if (existing) {
+        existing.data = data
+        existing.modificationDate = now
+        await this.persistLocal()
+        return existing.localId
+      } else {
+        const newLocalId = crypto.randomUUID()
+        this.localResponses.push({
+          localId: newLocalId,
+          surveyId: 0,
+          surveyTitle: placetteSurveyTitle,
+          surveyFollowUp: null,
+          parentResponse: null,
+          placetteSurveyId,
+          placetteId,
           status: "draft",
           data,
           context: {},

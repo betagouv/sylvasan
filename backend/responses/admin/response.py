@@ -13,4 +13,4 @@ class ResponseAdmin(SimpleHistoryAdmin):
     def survey_or_follow_up(self, obj):
         if obj.survey_follow_up:
             return f"{obj.survey_follow_up.parent_survey} — {obj.survey_follow_up.title}"
-        return obj.survey
+        return obj.placette_survey or obj.survey

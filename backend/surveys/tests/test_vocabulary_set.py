@@ -6,7 +6,13 @@ from organisations.models import MembershipType
 from rest_framework import status
 from rest_framework.test import APITestCase
 
-from surveys.factories import SurveyFactory, VocabularyEntryFactory, VocabularySetFactory
+from surveys.factories import (
+    PlacetteFactory,
+    PlacetteSurveyFactory,
+    SurveyFactory,
+    VocabularyEntryFactory,
+    VocabularySetFactory,
+)
 from surveys.models import VocabularyCategory
 
 
@@ -587,6 +593,57 @@ class TestMobileVocabularySetList(APITestCase):
         entry_codes = [e["code"] for e in vocab_data["entries"]]
         self.assertIn(active.code, entry_codes)
         self.assertEqual(len(entry_codes), 1)
+
+    @authenticate
+    def test_returns_vocabulary_referenced_in_placette_survey_json_schema(self):
+        """
+        Un vocabulaire référencé dans le json_schema d'une enquête placette accessible est retourné
+        """
+        _org_with_forest(authenticate.user)
+        vocab = VocabularySetFactory(category=VocabularyCategory.FOREST)
+        survey = PlacetteSurveyFactory(json_schema=self._schema_with_vocabulary(vocab.code))
+        placette = PlacetteFactory(survey=survey)
+        placette.accessors.add(authenticate.user)
+
+        response = self.client.get(reverse("mobile_vocabulary_set_list"), format="json")
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        codes = [v["code"] for v in response.json()]
+        self.assertIn(vocab.code, codes)
+
+    @authenticate
+    def test_returns_vocabulary_referenced_in_placette_survey_placette_schema(self):
+        """
+        Un vocabulaire référencé dans le placette_schema d'une enquête placette accessible est retourné
+        """
+        _org_with_forest(authenticate.user)
+        vocab = VocabularySetFactory(category=VocabularyCategory.FOREST)
+        survey = PlacetteSurveyFactory(placette_schema=self._schema_with_vocabulary(vocab.code))
+        placette = PlacetteFactory(survey=survey)
+        placette.accessors.add(authenticate.user)
+
+        response = self.client.get(reverse("mobile_vocabulary_set_list"), format="json")
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        codes = [v["code"] for v in response.json()]
+        self.assertIn(vocab.code, codes)
+
+    @authenticate
+    def test_excludes_vocabulary_from_inaccessible_placette_survey(self):
+        """
+        Un vocabulaire référencé dans une enquête placette dont l'utilisateur n'est pas accesseur n'est pas retourné
+        """
+        _org_with_forest(authenticate.user)
+        vocab = VocabularySetFactory(category=VocabularyCategory.FOREST)
+        survey = PlacetteSurveyFactory(json_schema=self._schema_with_vocabulary(vocab.code))
+        PlacetteFactory(survey=survey)
+        # aucun accesseur ajouté pour authenticate.user
+
+        response = self.client.get(reverse("mobile_vocabulary_set_list"), format="json")
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        codes = [v["code"] for v in response.json()]
+        self.assertNotIn(vocab.code, codes)
 
 
 class TestVocabularySetCreate(APITestCase):

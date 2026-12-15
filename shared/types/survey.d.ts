@@ -114,12 +114,14 @@ export interface SurveyFollowUp {
 }
 
 export interface Survey {
+  kind?: string
   id: number
   title: string
   jsonSchema: SurveySchema
   surveyType: string
   followUps: SurveyFollowUp[]
   isPublished?: boolean
+  creationDate?: string
 }
 
 export interface VocabularyEntry {
@@ -138,17 +140,18 @@ export interface VocabularySet {
 }
 
 export interface PlacetteSurvey {
+  kind?: string
   id: number
   title: string
-  organisation: number | null
-  pole: number | null
-  organisationName?: string | null
-  poleName?: string | null
-  isPublished: boolean
-  isActive: boolean
+  organisation: Organisation | null
+  pole: Pole | null
+  isPublished?: boolean
+  jsonSchema: SurveySchema
+  placetteSchema: SurveySchema
+  placettes?: Placette[]
   dsfDispositifId: number | null
-  creationDate: string
-  modificationDate: string
+  creationDate?: string
+  modificationDate?: string
 }
 
 export interface Commune {
@@ -163,8 +166,8 @@ export interface Placette {
   code: string
   lat: number
   lon: number
-  createdBy: UserDisplay | null
-  accessors: UserDisplay[]
+  createdBy?: UserDisplay | null
+  accessors?: UserDisplay[]
   characteristics: object
   dsfCoCode: string | null
   commune: Commune | null
