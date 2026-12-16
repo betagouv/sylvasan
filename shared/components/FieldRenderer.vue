@@ -149,7 +149,7 @@ if (
         :is-invalid="!!errorMessage"
         :minlength="field.validation?.minLength"
         :maxlength="field.validation?.maxLength"
-        :pattern="field.validation?.pattern"
+        :pattern="field.ui?.textarea ? undefined : field.validation?.pattern"
       />
     </DsfrInputGroup>
 

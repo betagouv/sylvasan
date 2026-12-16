@@ -151,6 +151,15 @@ const validator = computed(() =>
           })
         }
       }
+      const minLenFilled = minLen !== undefined && minLen !== "" && minLen !== null
+      const maxLenFilled = maxLen !== undefined && maxLen !== "" && maxLen !== null
+      if (minLenFilled && maxLenFilled && Number(minLen) > Number(maxLen)) {
+        ctx.addIssue({
+          code: "custom",
+          message: "La longueur minimale doit être inférieure ou égale à la longueur maximale",
+          path: ["validationStringLimits"],
+        })
+      }
       if (data.validation?.pattern) {
         try {
           new RegExp(data.validation.pattern)
@@ -432,11 +441,11 @@ const updateCondition = (c: Condition | undefined) => {
         class="flex gap-6"
       >
         <DsfrInputGroup
-          :error-message="formErrors?.fieldErrors?.validationMinLength?.[0]"
+          :error-message="formErrors?.fieldErrors?.validationMinLength?.[0] ?? formErrors?.fieldErrors?.validationStringLimits?.[0]"
         >
           <DsfrInput
             type="number"
-            v-model="payload.validation.minLength"
+            v-model.number="payload.validation.minLength"
             label="Longueur minimale"
             label-visible
           />
@@ -446,7 +455,7 @@ const updateCondition = (c: Condition | undefined) => {
         >
           <DsfrInput
             type="number"
-            v-model="payload.validation.maxLength"
+            v-model.number="payload.validation.maxLength"
             label="Longueur maximale"
             label-visible
           />

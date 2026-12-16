@@ -57,7 +57,8 @@ export function validateField(
 
     if (v?.pattern) {
       try {
-        if (!new RegExp(v.pattern).test(value))
+        // Ancrage complet pour cohérence avec l'attribut HTML pattern
+        if (!new RegExp(`^(?:${v.pattern})$`).test(value))
           return `La valeur ne correspond pas au format attendu`
       } catch {
         return `La valeur ne peut pas être validée (expression régulière incorrecte)`
