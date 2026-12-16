@@ -147,6 +147,9 @@ if (
         :isTextarea="field.ui?.textarea"
         :disabled="disabled"
         :is-invalid="!!errorMessage"
+        :minlength="field.validation?.minLength"
+        :maxlength="field.validation?.maxLength"
+        :pattern="field.validation?.pattern"
       />
     </DsfrInputGroup>
 

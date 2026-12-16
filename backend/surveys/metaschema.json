@@ -165,6 +165,9 @@
               ],
               "type": "string"
             },
+            "pattern": {
+              "type": "string"
+            },
             "required_if": {
               "$ref": "#/$defs/condition"
             }
