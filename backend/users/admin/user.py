@@ -18,6 +18,7 @@ class MembershipInline(admin.TabularInline):
 @admin.register(get_user_model())
 class UserAdmin(UserAdmin):
     inlines: ClassVar = [MembershipInline]
+    list_display = ("username", "email", "first_name", "last_name", "is_active")
     add_fieldsets = UserAdmin.add_fieldsets + ((None, {"fields": ("email", "first_name", "last_name")}),)
 
     search_fields = (
