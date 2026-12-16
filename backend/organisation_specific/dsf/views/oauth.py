@@ -235,10 +235,17 @@ def _upsert_user_from_claims(claims: dict) -> tuple:
     if user is not None:
         for field, value in dsf_fields.items():
             setattr(user, field, value)
+        # Le mot de passe local ne doit plus être utilisable après rattachement à DSF :
+        # empêche un attaquant qui connaissait le mot de passe d'origine d'accéder au compte.
+        user.set_unusable_password()
         user.save()
         created = False
     else:
         user = User.objects.create(**dsf_fields)
+        # Même invariant que pour le rattachement : le compte DSF ne doit jamais
+        # avoir de mot de passe local utilisable, même à la création.
+        user.set_unusable_password()
+        user.save(update_fields=["password"])
         created = True
 
     logger.info(
