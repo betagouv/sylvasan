@@ -2,6 +2,8 @@ from typing import ClassVar
 
 from django.contrib import admin
 
+from simple_history.admin import SimpleHistoryAdmin
+
 from surveys.models import Placette, PlacetteLevel, PlacetteNode, PlacetteSurvey
 
 
@@ -54,7 +56,7 @@ class PlacetteSurveyAdmin(admin.ModelAdmin):
 
 
 @admin.register(Placette)
-class PlacetteAdmin(admin.ModelAdmin):
+class PlacetteAdmin(SimpleHistoryAdmin):
     list_display = ("label", "survey", "pole", "commune", "lat", "lon", "activity_icon")
     list_filter = ("is_active", "survey")
     search_fields = ("label", "code", "commune__code_insee", "commune__nom")
