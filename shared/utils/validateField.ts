@@ -54,6 +54,16 @@ export function validateField(
 
     if (v?.maxLength !== undefined && value.length > v.maxLength)
       return `La valeur doit contenir au plus ${v.maxLength} caractère(s)`
+
+    if (v?.pattern) {
+      try {
+        // Ancrage complet pour cohérence avec l'attribut HTML pattern
+        if (!new RegExp(`^(?:${v.pattern})$`).test(value))
+          return `La valeur ne correspond pas au format attendu`
+      } catch {
+        return `La valeur ne peut pas être validée (expression régulière incorrecte)`
+      }
+    }
   }
 
   // Array

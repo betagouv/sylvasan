@@ -37,6 +37,7 @@ export type Condition = SimpleCondition | CompoundCondition
 export interface FieldValidation {
   maxLength?: number
   minLength?: number
+  pattern?: string
   min?: number | string
   max?: number | string
   required_if?: Condition

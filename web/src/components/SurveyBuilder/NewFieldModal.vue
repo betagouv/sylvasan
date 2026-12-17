@@ -102,7 +102,13 @@ const validator = computed(() =>
       label: z.string().min(1, "Ce champ ne peut pas être vide"),
       id: z.string().min(1, "Ce champ ne peut pas être vide"),
       validation: z
-        .object({ min: z.any().optional(), max: z.any().optional() })
+        .object({
+          min: z.any().optional(),
+          max: z.any().optional(),
+          minLength: z.any().optional(),
+          maxLength: z.any().optional(),
+          pattern: z.string().optional(),
+        })
         .optional(),
       condition: z.any().optional(),
     })
@@ -118,6 +124,50 @@ const validator = computed(() =>
             code: "custom",
             message: "Le minimum doit être inférieur au maximum",
             path: ["validationNumericLimits"],
+          })
+        }
+      }
+
+      // Validation des limites de longueur pour les champs texte
+      const minLen = data.validation?.minLength
+      if (minLen !== undefined && minLen !== "" && minLen !== null) {
+        const val = Number(minLen)
+        if (!Number.isInteger(val) || val < 1) {
+          ctx.addIssue({
+            code: "custom",
+            message: "La longueur minimale doit être un entier positif",
+            path: ["validationMinLength"],
+          })
+        }
+      }
+      const maxLen = data.validation?.maxLength
+      if (maxLen !== undefined && maxLen !== "" && maxLen !== null) {
+        const val = Number(maxLen)
+        if (!Number.isInteger(val) || val < 1) {
+          ctx.addIssue({
+            code: "custom",
+            message: "La longueur maximale doit être un entier positif",
+            path: ["validationMaxLength"],
+          })
+        }
+      }
+      const minLenFilled = minLen !== undefined && minLen !== "" && minLen !== null
+      const maxLenFilled = maxLen !== undefined && maxLen !== "" && maxLen !== null
+      if (minLenFilled && maxLenFilled && Number(minLen) > Number(maxLen)) {
+        ctx.addIssue({
+          code: "custom",
+          message: "La longueur minimale doit être inférieure ou égale à la longueur maximale",
+          path: ["validationStringLimits"],
+        })
+      }
+      if (data.validation?.pattern) {
+        try {
+          new RegExp(data.validation.pattern)
+        } catch {
+          ctx.addIssue({
+            code: "custom",
+            message: "L'expression régulière est invalide",
+            path: ["validationPattern"],
           })
         }
       }
@@ -383,6 +433,44 @@ const updateCondition = (c: Condition | undefined) => {
           inactiveText="Non"
           v-model="payload.ui.textarea"
         />
+      </div>
+
+      <!-- Validation longueur et format pour les champs texte -->
+      <div
+        v-if="payload.validation && payload.ui.widget === 'input'"
+        class="flex gap-6"
+      >
+        <DsfrInputGroup
+          :error-message="formErrors?.fieldErrors?.validationMinLength?.[0] ?? formErrors?.fieldErrors?.validationStringLimits?.[0]"
+        >
+          <DsfrInput
+            type="number"
+            v-model.number="payload.validation.minLength"
+            label="Longueur minimale"
+            label-visible
+          />
+        </DsfrInputGroup>
+        <DsfrInputGroup
+          :error-message="formErrors?.fieldErrors?.validationMaxLength?.[0]"
+        >
+          <DsfrInput
+            type="number"
+            v-model.number="payload.validation.maxLength"
+            label="Longueur maximale"
+            label-visible
+          />
+        </DsfrInputGroup>
+        <DsfrInputGroup
+          class="grow"
+          :error-message="formErrors?.fieldErrors?.validationPattern?.[0]"
+        >
+          <DsfrInput
+            v-model="payload.validation.pattern"
+            label="Format (expression régulière)"
+            label-visible
+            placeholder="ex: ^[0-9]{5}$"
+          />
+        </DsfrInputGroup>
       </div>
 
       <!-- Validation min/max pour les chiffres -->
