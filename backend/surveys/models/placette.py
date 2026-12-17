@@ -1,13 +1,13 @@
 from django.conf import settings
 from django.db import models
 
-from common.behaviours import Deactivable, DeactivableQuerySet, TimeStampable
+from common.behaviours import Deactivable, DeactivableQuerySet, Historisable, TimeStampable
 from organisations.models import Pole
 
 from .placettesurvey import PlacetteSurvey
 
 
-class Placette(TimeStampable, Deactivable):
+class Placette(TimeStampable, Deactivable, Historisable):
     class Meta:
         verbose_name = "placette"
 
