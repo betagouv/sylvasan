@@ -272,7 +272,9 @@ if SENTRY_DSN:
             DjangoIntegration(),
         ],
         traces_sample_rate=1.0,
-        send_default_pii=False,
+        data_collection={
+            "user_info": False,
+        },
         send_client_reports=False,
     )
 
